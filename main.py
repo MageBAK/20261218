@@ -35,10 +35,10 @@ def main():
         except HTTPError as exc:
             error = json.load(exc)
             reasons = {e.get("reason") for e in error.get("error", {}).get("errors", [])}
-            if exc.code == 404 and "videoChartNotFound" in reasons:
+            if (exc.code == 404 and "videoChartNotFound" in reasons) or (exc.code == 400 and reasons.intersection({"invalidVideoCategoryId", "videoChartNotFound"})):
                 print(f"Category {category}: chart unavailable")
                 continue
-            raise SystemExit(f"API error HTTP {exc.code}") from None
+            raise SystemExit(f"Category {category}: API error HTTP {exc.code}; reasons={sorted(reasons)}") from None
         except (URLError, TimeoutError):
             raise SystemExit("API connection failed") from None
         titles = []
