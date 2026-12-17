@@ -1,0 +1,51 @@
+import json
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import urlopen
+from urllib.error import HTTPError, URLError
+
+IDS = [1,2,10,15,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44]
+
+def main():
+    key = os.environ.get("YOUTUBE_API_KEY")
+    if not key:
+        raise SystemExit("Missing YOUTUBE_API_KEY")
+    state = Path("state.json")
+    output = Path("titles.json")
+    start = IDS.index(json.loads(state.read_text())["next_id"]) if state.exists() else 0
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=24)
+    for offset in range(len(IDS)):
+        index = (start + offset) % len(IDS)
+        category = IDS[index]
+        params = dict(part="snippet", chart="mostPopular", regionCode="US",
+                      videoCategoryId=category, maxResults=50, key=key)
+        try:
+            with urlopen("https://www.googleapis.com/youtube/v3/videos?" + urlencode(params), timeout=30) as response:
+                data = json.load(response)
+        except HTTPError as exc:
+            error = json.load(exc)
+            reasons = {e.get("reason") for e in error.get("error", {}).get("errors", [])}
+            if exc.code == 404 and "videoChartNotFound" in reasons:
+                print(f"Category {category}: chart unavailable")
+                continue
+            raise SystemExit(f"API error HTTP {exc.code}") from None
+        except (URLError, TimeoutError):
+            raise SystemExit("API connection failed") from None
+        titles = []
+        for item in data["items"]:
+            snippet = item["snippet"]
+            published = datetime.fromisoformat(snippet["publishedAt"].replace("Z", "+00:00"))
+            if cutoff <= published <= now:
+                titles.append(snippet["title"])
+        print(f"Category {category}: {len(titles)} titles")
+        if titles:
+            output.write_text(json.dumps(titles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            state.write_text(json.dumps({"next_id": IDS[(index + 1) % len(IDS)]}, indent=2) + "\n")
+            return
+    print("No results after one full rotation; previous files unchanged.")
+
+if __name__ == "__main__":
+    main()
