@@ -33,7 +33,7 @@ jobs:
             curl --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/c61c105fd9f6919021a9f13e7d98f11edfddc41e/Qwen3.5-0.8B-Q4_K_M.gguf
             mv "$model.tmp" "$model"
           fi
-      - name: Summarize Korean titles and evaluate
+      - name: Summarize Korean titles and request missing information
         if: steps.collect.outputs.found == 'true'
         run: |
           docker run -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-0.8B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja
