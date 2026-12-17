@@ -20,7 +20,7 @@ def main():
     for offset in range(len(IDS)):
         index = (start + offset) % len(IDS)
         category = IDS[index]
-        params = dict(part="snippet", chart="mostPopular", regionCode="US",
+        params = dict(part="snippet,statistics", chart="mostPopular", regionCode="US",
                       videoCategoryId=category, maxResults=50, key=key)
         try:
             with urlopen("https://www.googleapis.com/youtube/v3/videos?" + urlencode(params), timeout=30) as response:
@@ -39,7 +39,14 @@ def main():
             snippet = item["snippet"]
             published = datetime.fromisoformat(snippet["publishedAt"].replace("Z", "+00:00"))
             if cutoff <= published <= now:
-                titles.append(snippet["title"])
+                titles.append({
+                    "title": snippet["title"],
+                    "channel": snippet.get("channelTitle"),
+                    "description": "".join(snippet.get("description", "").splitlines(keepends=True)[:2])[:400],
+                    "views": item.get("statistics", {}).get("viewCount"),
+                    "published": snippet["publishedAt"],
+                    "category": snippet.get("categoryId")
+                })
         print(f"Category {category}: {len(titles)} titles")
         if titles:
             output.write_text(json.dumps(titles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
