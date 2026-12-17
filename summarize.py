@@ -18,10 +18,10 @@ Step 2 - Summarization:
 - Keep proper nouns, model names, and acronyms in their original spelling.
 - Write only natural English. Do not promote dangerous or age-restricted activities.
 - If evidence is insufficient, say so. Do not invent topics to fill the format.
-- Output only the following format, with up to two topic bullets:
-Main trend: (one English sentence of at most 15 words)
+- Output only the following format, with as many topic bullets as needed:
+Main trend: (English summary of the main trend)
 Key topics:
-- (topic): (one concise English sentence) [original numbers]
+- (topic): (English explanation) [original numbers]
 """
 
 def generate(system, user):
@@ -31,7 +31,7 @@ def generate(system, user):
         "chat_template_kwargs": {"enable_thinking": False},
         "temperature": 0.15,
         "repeat_penalty": 1.08,
-        "max_tokens": 768,
+        "max_tokens": 2048,
         "stream": False
     }
     request = Request("http://127.0.0.1:8080/v1/chat/completions",
@@ -72,7 +72,7 @@ Request specific information, such as video description, channel name, publicati
 Write only natural English using this format:
 Additional information needed: Yes or No
 - [original numbers] Information needed: specific information / Reason: brief reason
-Use at most three requests. If the titles suffice for a title-based summary, output only Additional information needed: No.""",
+If the titles suffice for a title-based summary, output only Additional information needed: No.""",
         raw + "\n<summary>\n" + summary + "\n</summary>"
     )
     log_group(label + " | Additional information requests", evaluation)
