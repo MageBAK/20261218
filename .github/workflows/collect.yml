@@ -10,18 +10,49 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Collect titles
+        id: collect
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 main.py
+      - name: Cache model
+        if: steps.collect.outputs.found == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/youtube-model
+          key: qwen35-08b-q4km-v1
+      - name: Download model
+        if: steps.collect.outputs.found == 'true'
+        run: |
+          mkdir -p ~/.cache/youtube-model
+          model=~/.cache/youtube-model/Qwen3.5-0.8B-Q4_K_M.gguf
+          if [ ! -s "$model" ]; then
+            curl --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/c61c105fd9f6919021a9f13e7d98f11edfddc41e/Qwen3.5-0.8B-Q4_K_M.gguf
+            mv "$model.tmp" "$model"
+          fi
+      - name: Extract English trends
+        if: steps.collect.outputs.found == 'true'
+        run: |
+          docker run -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-0.8B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja
+          trap 'docker rm -f qwen-trends >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then
+              python3 summarize.py
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs qwen-trends
+          exit 1
       - name: Save results
+        if: steps.collect.outputs.found == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json titles.json
+          git add state.json titles.json summary.txt
           if ! git diff --cached --quiet; then
             git commit -m "Update YouTube titles and rotation state"
             git push
