@@ -44,6 +44,9 @@ def main():
         if titles:
             output.write_text(json.dumps(titles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             state.write_text(json.dumps({"next_id": IDS[(index + 1) % len(IDS)]}, indent=2) + "\n")
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                    handle.write("found=true\n")
             return
     print("No results after one full rotation; previous files unchanged.")
 
