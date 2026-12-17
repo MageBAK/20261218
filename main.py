@@ -17,6 +17,13 @@ def main():
     start = IDS.index(json.loads(state.read_text())["next_id"]) if state.exists() else 0
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=24)
+    categories = {}
+    try:
+        params = dict(part="snippet", regionCode="US", key=key)
+        with urlopen("https://www.googleapis.com/youtube/v3/videoCategories?" + urlencode(params), timeout=30) as response:
+            categories = {item["id"]: item["snippet"]["title"] for item in json.load(response)["items"]}
+    except (HTTPError, URLError, TimeoutError):
+        print("::warning::Category names unavailable; retaining category IDs")
     for offset in range(len(IDS)):
         index = (start + offset) % len(IDS)
         category = IDS[index]
@@ -45,7 +52,13 @@ def main():
                     "description": "".join(snippet.get("description", "").splitlines(keepends=True)[:2])[:400],
                     "views": item.get("statistics", {}).get("viewCount"),
                     "published": snippet["publishedAt"],
-                    "category": snippet.get("categoryId")
+                    "category": snippet.get("categoryId"),
+                    "category_name": categories.get(snippet.get("categoryId")),
+                    "requested_category": category,
+                    "requested_category_name": categories.get(str(category)),
+                    "tags": snippet.get("tags", []),
+                    "likes": item.get("statistics", {}).get("likeCount"),
+                    "comments": item.get("statistics", {}).get("commentCount")
                 })
         print(f"Category {category}: {len(titles)} titles")
         if titles:
