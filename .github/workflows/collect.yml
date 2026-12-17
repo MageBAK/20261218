@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Collect titles
         id: collect
         env:
@@ -20,7 +20,7 @@ jobs:
         run: python3 main.py
       - name: Cache model
         if: steps.collect.outputs.found == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
           key: qwen35-08b-q4km-v1
