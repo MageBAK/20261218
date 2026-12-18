@@ -24,25 +24,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each numbered title in <raw_titles>, write one line starting with "- " and containing one full alphabetic word copied from the first 5 words of that title line. Skip titles without a suitable word.
-
-Rules (apply silently, do not print):
-- Write at most one keyword line per title, in the same order.
-- Look inside the first 5 space-separated words of that title line, excluding the local number, and copy one full word with exact spelling and letter case (keep the whole word intact).
-- Choose a concrete noun, proper name, game, product, brand, show or place.
-- Start every line with "- " followed immediately by that word from the same title line; keep each line independent from neighboring lines.
-- Ignore hashtags, slash tokens, source credits and emojis.
-- Weight tag is ONLY (w=1) for a common noun or (w=2) for a proper name, brand, game, product, show or place.
-- End each line with its matching title number: [1], [2], or [3].
-- Exclude terms promoting dangerous or age-restricted activities.
-- Output only keyword lines.
-
-Example input:
-1. Weekend desk setup 🙏
-2. Sherlock Stops The Rival | Sherlock S2.E1
-3. Rider Films Bus Stop Near Mall demo/user1
-
-Example output:
+SYSTEM = """Copy 1 exact alphabetic noun or name (first 5 words) per title, at most 1 line each, with its matching number. Skip unsuitable words and terms promoting dangerous or age-restricted activities.
 - desk (w=1) [1]
 - Sherlock (w=2) [2]
 - Rider (w=1) [3]
