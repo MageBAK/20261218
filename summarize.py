@@ -1,5 +1,6 @@
 import json
 import base64
+import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -67,7 +68,10 @@ def log_group(name, content):
 print(f"[AI] {len(titles)} videos | One video per call", flush=True)
 for number, item in enumerate(titles, 1):
     metadata = {key: item.get(key) for key in ("title", "description")}
-    metadata["description"] = (metadata["description"] or "")[:1600]
+    description = metadata["description"] or ""
+    title = (metadata["title"] or "").strip().casefold()
+    lines = [line.strip() for line in description.splitlines()]
+    metadata["description"] = "\n".join(line for line in lines if line and line.casefold() != title and not re.search(r"https?://", line, re.I) and not all(word.startswith("#") for word in line.split()))[:1600]
     raw = "Title: " + (metadata["title"] or "") + "\nDescription: " + metadata["description"]
     log_group(f"Video input {number}", raw)
     image_path = Path("thumbnails") / (str(item.get("video_id", "")) + ".jpg")
