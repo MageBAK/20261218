@@ -25,21 +25,6 @@ Example output:
 - update (w=1) [5]
 """
 
-TITLE_SYSTEM = """Task: Write exactly 3 distinct English YouTube Shorts titles, each under 55 characters, with no ending period.
-- Start lines with 1. , 2. , 3. respectively.
-- Include every supplied keyword in each title, preserving spelling.
-- Start each title with a different word, not a singular/plural variant.
-- Use neutral connecting words only. Do not invent actions, causes, crimes, locations, outcomes or other facts.
-- No parentheses, brackets, weights, hashtags or emojis.
-- Avoid promoting dangerous or age-restricted activities.
-- Output only the three numbered lines.
-Example keywords: Chef, Dog, Bakery
-Example output:
-1. Chef, Dog and Bakery
-2. Dog and Chef: A Bakery Moment
-3. Bakery Moment with a Chef and Dog
-"""
-
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
         "messages": [{"role": "system", "content": system},
@@ -105,18 +90,5 @@ for start in range(0, len(titles), 3):
         if len(group) < 3 and not any(k.casefold() == keyword.casefold() for k, _ in group):
             group.append((keyword, int(weight)))
 
-eligible = [(n, g) for n, g in groups.items() if len(g) >= 2]
-if not eligible:
-    print("[AI] Insufficient validated keywords; using one original title as factual context", flush=True)
-    number = next(iter(groups), 1)
-    raw_title = titles[number - 1]["title"]
-    log_group(f"Fallback topic | Source {number}", raw_title)
-    fallback_system = TITLE_SYSTEM + "\nFallback: The input is one original title, not a keyword list. Preserve its factual meaning, ignore hashtags and handles, and use neutral paraphrases only. If it has no clear topic, output three neutral topic labels without inventing facts."
-    candidates = generate(fallback_system, "<raw_title>\n" + raw_title + "\n</raw_title>", temperature=0.3, repeat_penalty=1.1, max_tokens=256)
-    log_group("Three English Shorts title candidates", candidates)
-else:
-    number, group = max(eligible, key=lambda pair: (len(pair[1]), sum(w for _, w in pair[1]), -pair[0]))
-    clean = ", ".join(k for k, _ in group)
-    log_group(f"Selected topic | Source {number}", clean)
-    candidates = generate(TITLE_SYSTEM, "<keywords>\n" + clean + "\n</keywords>", temperature=0.45, repeat_penalty=1.1, max_tokens=256)
-    log_group("Three English Shorts title candidates", candidates)
+validated = "\n".join(f"- {keyword} (w={weight}) [{number}]" for number, group in sorted(groups.items()) for keyword, weight in group)
+log_group("Validated English keyword summary", validated or "No valid keywords")
