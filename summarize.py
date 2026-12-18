@@ -24,10 +24,15 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Copy 1 exact alphabetic noun or name (first 5 words) per title, at most 1 line each, with its matching number. Skip unsuitable words and terms promoting dangerous or age-restricted activities.
-- desk (w=1) [1]
-- Sherlock (w=2) [2]
-- Rider (w=1) [3]
+SYSTEM = """Extract 1 contiguous phrase (1 to 4 adjacent words) from the first 7 words of the title using English grammar, keeping exact spelling, word order, and letter case.
+- Keep content words inside the core noun phrase: proper nouns, head nouns, noun-noun compounds, and pre-nominal adjective or participle modifiers.
+- Keep a short condition phrase (for, with, without, under, vs + noun) or negation attached right next to the noun or modifier when present.
+- Skip grammatical glue (articles, pronouns, auxiliaries, conjunctions, interjections, sentence adverbs), predicate adjectives after linking verbs, and first/second-person framing clauses.
+- Label w=2 for a proper noun phrase and w=1 for a common noun phrase.
+Skip unsuitable titles and terms promoting dangerous or age-restricted activities. Output at most one line.
+
+Example input: 1. Compact wireless keyboard
+Example output: - Compact wireless keyboard (w=1) [1]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -68,13 +73,7 @@ def log_group(name, content):
 
 import re
 
-batch_limit = 3
-sizes = [batch_limit] * (len(titles) // batch_limit)
-remainder = len(titles) % batch_limit
-if batch_limit == 3 and remainder == 1 and sizes:
-    sizes[-1:] = [2, 2]
-elif remainder:
-    sizes.append(remainder)
+sizes = [1] * len(titles)
 print(f"[AI] {len(titles)} titles | Batch sizes: {sizes} | Local numbering", flush=True)
 groups = {}
 start = 0
@@ -96,11 +95,13 @@ for size in sizes:
             continue
         number = start + local
         main_title = titles[number - 1]["title"].split("#", 1)[0]
+        words = list(re.finditer(r"\S+", main_title))[:7]
+        prefix = main_title[:words[-1].end()] if words else ""
         if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
             continue
-        if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
+        if not 1 <= len(keyword.split()) <= 4 or any(ch in keyword for ch in ":#[]()"):
             continue
-        if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title, re.IGNORECASE):
+        if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", prefix):
             continue
         group = groups.setdefault(number, [])
         if len(group) < 1 and not any(k.casefold() == keyword.casefold() for k, _ in group):
