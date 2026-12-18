@@ -24,27 +24,30 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.cache/z-image/runtime
-          key: z-image-runtime-baseline-v2-${{ runner.os }}-${{ runner.arch }}
+          key: z-image-server-9496c7b-v3-${{ runner.os }}-${{ runner.arch }}
       - name: Prepare image runtime
         run: |
           set -euo pipefail
           root="$HOME/.cache/z-image"
           mkdir -p "$root/models" "$root/runtime"
-          if [ ! -x "$root/runtime/sd-cli" ]; then
+          if [ ! -x "$root/runtime/sd-server" ]; then
             build="$RUNNER_TEMP/z-image-build"
-            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$build/src"
+            git clone https://github.com/leejet/stable-diffusion.cpp.git "$build/src"
+            git -C "$build/src" checkout 9496c7b72441f32fc82c5628110cc4a408000b3e
+            git -C "$build/src" submodule update --init --recursive --depth 1
             git -C "$build/src" rev-parse HEAD | tee "$root/runtime/source-revision"
             cmake -S "$build/src" -B "$build/build" \
+              -DSD_BUILD_EXAMPLES=ON -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_OPENSSL=OFF \
               -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
               -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" \
               -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic" \
               -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF \
               -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF \
               -DGGML_AVX512=OFF -DGGML_CPU_ALL_VARIANTS=OFF
-            cmake --build "$build/build" --config Release -j 4
-            cli="$(find "$build/build" -type f -name sd-cli -executable -print -quit)"
-            test -n "$cli"
-            install -m 755 "$cli" "$root/runtime/sd-cli"
+            cmake --build "$build/build" --config Release --target sd-server -j 4
+            server="$(find "$build/build" -type f -name sd-server -executable -print -quit)"
+            test -n "$server"
+            install -m 755 "$server" "$root/runtime/sd-server"
             find "$build/build" -type f -name '*.so*' -exec cp -L {} "$root/runtime/" \;
           else
             echo "[Image runtime] Cache hit - skipping build"
@@ -88,7 +91,7 @@ jobs:
           set -euo pipefail
           root="$HOME/.cache/z-image"
           export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
-          timeout 30s "$root/runtime/sd-cli" --help > "$RUNNER_TEMP/sd-cli-startup.log" 2>&1
+          timeout 30s "$root/runtime/sd-server" --help > "$RUNNER_TEMP/sd-server-startup.log" 2>&1
           echo "[Image runtime] Startup check completed; no image generated"
       - name: Restore model cache
         uses: actions/cache@v5
@@ -154,7 +157,7 @@ jobs:
             exit 0
           fi
           root="$HOME/.cache/z-image"
-          export SD_CLI="$root/runtime/sd-cli"
+          export SD_SERVER="$root/runtime/sd-server"
           export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
           export Z_IMAGE_MODELS="$root/models"
           python3 -m venv "$RUNNER_TEMP/subtitle-env"
