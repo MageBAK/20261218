@@ -1,5 +1,8 @@
 import json
 import os
+import subprocess
+import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -65,6 +68,13 @@ def main():
                     "comments": item.get("statistics", {}).get("commentCount")
                 })
         print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours: {len(titles)} videos")
+        if titles and os.environ.get("ANALYZE_INLINE") == "1":
+            print(f"[Category] {category} ({categories.get(str(category), 'Unknown')}) | {len(titles)} titles", flush=True)
+            with tempfile.TemporaryDirectory() as directory:
+                batch_path = Path(directory) / "titles.json"
+                batch_path.write_text(json.dumps(titles, ensure_ascii=False), encoding="utf-8")
+                subprocess.run([sys.executable, "-u", "summarize.py", str(batch_path)], check=True)
+            print(f"[Category] {category} keyword extraction complete", flush=True)
         if remaining:
             collected.extend(titles)
             continue
