@@ -86,8 +86,7 @@ def log_group(name, content):
 
 import re
 
-category = str(titles[0].get("requested_category", ""))
-batch_limit = 2 if category == "22" else 3
+batch_limit = 3
 sizes = [batch_limit] * (len(titles) // batch_limit)
 remainder = len(titles) % batch_limit
 if batch_limit == 3 and remainder == 1 and sizes:
