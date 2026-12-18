@@ -17,7 +17,7 @@ IDS = [1, 2, 10, 15, 17, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29]
 def ratio(a, b, scale=1):
     return round(float(a) / float(b) * scale, 4) if a is not None and b is not None and float(b) > 0 else None
 
-def enrich(v, now, previous):
+def enrich(v, now):
     age = (now - datetime.fromisoformat(v["published"].replace("Z", "+00:00"))).total_seconds() / 3600
     v["age_hours"] = round(age, 4)
     v["views_per_hour"] = ratio(v["views"], age)
@@ -29,9 +29,6 @@ def enrich(v, now, previous):
     v["hashtags"] = sorted(set(re.findall(r"#\w+", v["title"] + " " + v["description"])))
     m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", v["duration"] or "")
     v["duration_seconds"] = sum(int(n or 0)*factor for n, factor in zip(m.groups(), (86400,3600,60,1))) if m else None
-    old = previous.get(v["video_id"], {})
-    v["view_change"] = int(v["views"]) - int(old["views"]) if v["views"] is not None and old.get("views") is not None else None
-    v["view_change_per_hour"] = ratio(v["view_change"], (now-datetime.fromisoformat(old["collected_at"])).total_seconds()/3600) if old.get("collected_at") else None
 
 def compare(videos):
     result = {"sample_size": len(videos)}
@@ -86,7 +83,7 @@ def main():
         start = 0
         print("[Rotation] Full cycle from category 1 through 29", flush=True)
     collected = []
-    previous = {v.get("video_id"): v for v in json.loads(output.read_text()) if v.get("video_id")} if output.exists() else {}
+
     for offset in range(len(IDS) - start if remaining else len(IDS)):
         index = (start + offset) % len(IDS)
         category = IDS[index]
@@ -136,7 +133,7 @@ def main():
                     "comments": item.get("statistics", {}).get("commentCount")
                 })
         for video in titles:
-            enrich(video, now, previous)
+            enrich(video, now)
         eligible_count = len(titles)
         if titles:
             titles[0]["category_comparison"] = compare(titles)
