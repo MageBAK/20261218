@@ -26,20 +26,12 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Collect videos
-        id: collect
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          ROTATION_MODE: ${{ inputs.rotation_mode }}
-        run: python3 main.py
       - name: Restore model cache
-        if: steps.collect.outputs.found == 'true'
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
           key: qwen35-08b-q4km-v1
       - name: Prepare model file
-        if: steps.collect.outputs.found == 'true'
         run: |
           mkdir -p ~/.cache/youtube-model
           model=~/.cache/youtube-model/Qwen3.5-0.8B-Q4_K_M.gguf
@@ -51,8 +43,11 @@ jobs:
           else
             echo "[Model] Using cached file"
           fi
-      - name: Extract English keyword summary
-        if: steps.collect.outputs.found == 'true'
+      - name: Collect and extract keywords category by category
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          ROTATION_MODE: ${{ inputs.rotation_mode }}
+          ANALYZE_INLINE: '1'
         run: |
           echo '[Docker] Preparing runtime image'
           docker pull --quiet ghcr.io/ggml-org/llama.cpp:server
@@ -63,7 +58,7 @@ jobs:
           for i in $(seq 1 120); do
             if curl -fs http://127.0.0.1:8080/health >/dev/null; then
               echo '[AI] Server ready - starting keyword extraction'
-              python3 summarize.py
+              python3 -u main.py
               echo '[AI] Keyword summary complete'
               exit 0
             fi
