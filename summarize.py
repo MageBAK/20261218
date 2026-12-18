@@ -32,7 +32,7 @@ Apply four criteria silently:
 3. Viewer question (5): state one specific unanswered question supported by that detail.
 4. Compression (5): express the same curiosity point in a concise English phrase, without unrelated details.
 
-Do not infer actual viewer motives from popularity. If evidence is insufficient or the subject is unsuitable, use Unknown. Do not sensationalize harm or dangerous activities.
+Use statistics only as context, not as evidence of a specific curiosity point. Do not infer actual viewer motives from popularity. If evidence is insufficient or the subject is unsuitable, use Unknown. Do not sensationalize harm or dangerous activities.
 Output exactly four lines, no scores or explanations:
 Subject:
 Key detail:
@@ -80,7 +80,9 @@ print(f"[AI] {len(titles)} videos | One video per call", flush=True)
 accepted = 0
 labels = ("Subject:", "Key detail:", "Viewer question:", "Curiosity point:")
 for number, item in enumerate(titles, 1):
-    metadata = {key: item.get(key) for key in ("title", "description", "tags", "category_name")}
+    metadata = {key: item.get(key) for key in ("title", "description", "tags", "category_name", "channel", "language", "topics", "hashtags", "duration_seconds", "published", "live_status", "paid_promotion", "caption", "definition", "chart_rank", "views", "age_hours", "views_per_hour", "like_rate", "comment_rate", "engagement_rate", "category_comparison", "view_change_per_hour")}
+    metadata["description"] = (metadata["description"] or "")[:1600]
+    metadata["tags"] = (metadata["tags"] or [])[:40]
     raw = json.dumps(metadata, ensure_ascii=False)
     log_group(f"Video input {number}", raw)
     result = generate(SYSTEM, raw, max_tokens=512)
