@@ -59,13 +59,15 @@ def main():
     except (HTTPError, URLError, TimeoutError):
         print("::warning::Category names unavailable; retaining category IDs")
     mode = os.environ.get("ROTATION_MODE", "full")
+    if mode == "single":
+        start = IDS.index(int(os.environ.get("CATEGORY_ID", "1")))
     remaining = mode in ("full", "remaining")
     if mode == "full":
         start = 0
         print("[Rotation] Full cycle from category 1 through 29", flush=True)
     collected = []
 
-    for offset in range(len(IDS) - start if remaining else len(IDS)):
+    for offset in range(1 if mode == "single" else (len(IDS) - start if remaining else len(IDS))):
         index = (start + offset) % len(IDS)
         category = IDS[index]
         params = dict(part="snippet,statistics,contentDetails,topicDetails,paidProductPlacementDetails", chart="mostPopular", regionCode="US",
