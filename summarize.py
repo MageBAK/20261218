@@ -24,15 +24,15 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Extract 1 contiguous phrase (1 to 4 adjacent words) from the first 7 words of the title using English grammar, keeping exact spelling, word order, and letter case.
-- Keep content words inside the core noun phrase: proper nouns, head nouns, noun-noun compounds, and pre-nominal adjective or participle modifiers.
-- Keep a short condition phrase (for, with, without, under, vs + noun) or negation attached right next to the noun or modifier when present.
-- Skip grammatical glue (articles, pronouns, auxiliaries, conjunctions, interjections, sentence adverbs), predicate adjectives after linking verbs, and first/second-person framing clauses.
-- Label w=2 for a proper noun phrase and w=1 for a common noun phrase.
+SYSTEM = """Extract 1 contiguous topic phrase (1 to 4 adjacent words) from the first 7 words of the main title, keeping exact spelling, original word form, word order, and letter case.
+- Ignore format tails, source credits, episode labels, hashtags, emojis, clickbait hype, and tutorial or listicle framing.
+- Keep core nouns, proper names, compound nouns, pre-nominal adjective or participle modifiers, attached negation, and short condition or comparison phrases.
+- Skip grammatical glue, predicate emotion or evaluation adjectives, and first/second-person framing clauses.
+- Label w=2 for a proper name, brand, product, game, show, bill, or place, and w=1 for a common topic phrase.
 Skip unsuitable titles and terms promoting dangerous or age-restricted activities. Output at most one line.
 
-Example input: 1. Compact wireless keyboard
-Example output: - Compact wireless keyboard (w=1) [1]
+Example input: 1. Budget laptop under $500
+Example output: - Budget laptop under $500 (w=1) [1]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
