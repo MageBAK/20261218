@@ -6,23 +6,23 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Extract 2 to 3 short keywords (1 to 3 words each) per valid numbered title. Include the subject and the main event or object. Never copy a full title.
-- Ignore emojis, hashtag suffixes, social handles, dates, broadcast labels and filler such as Full Vid.
-- Copy the exact source number for every keyword, including numbers greater than 3.
-- Use exact words from that title, preserving spelling and capitalization.
-- w=2 for a named brand, company, person or product; w=1 for role, object or event.
+SYSTEM = """Task: Extract 1 to 3 exact keywords (1 to 3 words each) per valid numbered title, in source order.
+- Copy each keyword character-for-character from the title. Never change capitalization, spelling, plural forms or verb endings. Preserve meaningful phrases such as "lock in".
+- Ignore hashtag suffixes, episode codes, emojis, social handles, separators such as |, and broadcast labels.
+- Skip greetings, commands and chatter with no topic, such as "Come here bud." or "Full Vid".
+- Prefer named people, characters, shows and specific subjects or objects over verbs. Read both sides of | before selecting keywords.
+- w=2 for names, characters, shows, brands, places or specific character roles; w=1 for general phrases or topics.
 - Exclude terms promoting dangerous or age-restricted activities.
-- Output only: - keyword (w=N) [exact source number]
+- Copy the actual source number, including numbers greater than 3.
+- Output only: - exact keyword (w=N) [exact source number]
 Example input:
-4. Chef Spots Dog Inside Bakery IG/demo
-5. Pixel update is FAST
-6. Watch Link
+4. Late night grind
+5. Hey there pal.
+6. Sherlock Stops The Thief | Sherlock S2.E1 | #Shorts
 Example output:
-- Chef (w=1) [4]
-- Dog (w=1) [4]
-- Bakery (w=1) [4]
-- Pixel (w=2) [5]
-- update (w=1) [5]
+- grind (w=1) [4]
+- Sherlock (w=2) [6]
+- Thief (w=2) [6]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
