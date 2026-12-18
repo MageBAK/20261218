@@ -6,9 +6,10 @@ on:
         description: Categories to process
         type: choice
         options:
+          - full
           - remaining
           - single
-        default: remaining
+        default: full
 permissions:
   contents: write
 concurrency:
