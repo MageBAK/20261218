@@ -137,10 +137,13 @@ jobs:
                   continue
               prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
               index = int(item["index"])
-              output = folder / f"{video_id}_{index:03d}.png"
-              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
+              output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
+              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", ("nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon" + (", text" if index else "")), "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
               if not output.is_file() or output.stat().st_size == 0:
                   raise RuntimeError("Missing generated image: " + video_id)
+              if index == 0:
+                  print(f"[Thumbnail] Saved {output.name}", flush=True)
+                  continue
               image = Image.open(output).convert("RGB").resize((1080, 1920), Image.Resampling.LANCZOS)
               draw = ImageDraw.Draw(image)
               caption = item["subtitle"]
