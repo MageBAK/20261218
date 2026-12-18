@@ -24,16 +24,14 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each numbered title in order, copy one meaningful alphabetic word from the first five words of that title. Skip titles without a suitable word.
+SYSTEM = """Task: For each numbered title, copy one complete alphabetic word exactly from its first five words. Skip titles without a suitable word.
 
 Rules:
-- Look only at the first five space-separated title words, excluding the local number.
-- Copy one complete alphabetic word from its first letter to its last letter, preserving exact spelling and casing.
 - Choose a concrete noun, proper name, game, product, brand, show or place.
-- Start each output line with a dash, a space and the selected word from its own title only. Keep each title independent.
+- Preserve the whole word, spelling and casing from its own title.
 - Ignore hashtags, slash tokens, source credits and emojis.
-- Use only (w=1) for common nouns or (w=2) for proper names.
-- End with the matching title number in brackets.
+- Use (w=1) for common nouns or (w=2) for proper names.
+- Output order: dash, word, weight tag, matching bracket number.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only keyword lines.
 
