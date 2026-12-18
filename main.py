@@ -21,7 +21,7 @@ def main():
     start = next((i for i, category in enumerate(IDS) if category >= next_id), 0)
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=24)
-    print(f"[Collect] US popular chart | Last 24 hours | Max 50 videos | Start ID {IDS[start]}")
+    print(f"[Collect] US popular chart | Last 24 hours | Top 1 eligible video per category | Fetch up to 50 | Start ID {IDS[start]}")
     categories = {}
     try:
         params = dict(part="snippet", regionCode="US", key=key)
@@ -71,7 +71,9 @@ def main():
                     "likes": item.get("statistics", {}).get("likeCount"),
                     "comments": item.get("statistics", {}).get("commentCount")
                 })
-        print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours: {len(titles)} videos")
+        eligible_count = len(titles)
+        titles = titles[:1]
+        print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours: {eligible_count} eligible / Selected: {len(titles)}")
         if titles and os.environ.get("ANALYZE_INLINE") == "1":
             print(f"[Category] {category} ({categories.get(str(category), 'Unknown')}) | {len(titles)} titles", flush=True)
             with tempfile.TemporaryDirectory() as directory:
