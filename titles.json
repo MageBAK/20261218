@@ -42,22 +42,22 @@
     "definition": "hd",
     "paid_promotion": false,
     "live_status": "none",
-    "chart_rank": 41,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "1931317",
+    "chart_rank": 37,
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "1967720",
     "published": "2026-12-17T17:00:34Z",
     "category": "1",
     "category_name": "Film & Animation",
     "requested_category": 1,
     "requested_category_name": "Film & Animation",
     "tags": [],
-    "likes": "48790",
-    "comments": "510",
-    "age_hours": 10.3577,
-    "views_per_hour": 186462.5534,
-    "like_rate": 2.5263,
-    "comment_rate": 0.0264,
-    "engagement_rate": 2.5527,
+    "likes": "49328",
+    "comments": "514",
+    "age_hours": 10.4414,
+    "views_per_hour": 188453.8218,
+    "like_rate": 2.5069,
+    "comment_rate": 0.0261,
+    "engagement_rate": 2.533,
     "title_characters": 66,
     "title_words": 11,
     "hashtags": [
@@ -80,17 +80,17 @@
     ],
     "duration_seconds": 141,
     "category_comparison": {
-      "sample_size": 1,
-      "views_median": 1931317.0,
-      "views_per_hour_median": 186462.5534,
-      "like_rate_median": 2.5263,
-      "comment_rate_median": 0.0264,
-      "duration_seconds_median": 141.0,
-      "top_two_view_gap": null,
+      "sample_size": 2,
+      "views_median": 1649999.0,
+      "views_per_hour_median": 136848.43595,
+      "like_rate_median": 3.35335,
+      "comment_rate_median": 0.0455,
+      "duration_seconds_median": 140.5,
+      "top_two_view_gap": 635442,
       "common_tags": [],
       "common_title_words": [
         [
-          "girl",
+          "embarrassed",
           1
         ],
         [
@@ -98,15 +98,15 @@
           1
         ],
         [
-          "brother",
+          "her",
           1
         ],
         [
-          "embarrassed",
+          "because",
           1
         ],
         [
-          "a",
+          "girl",
           1
         ],
         [
@@ -118,15 +118,15 @@
           1
         ],
         [
-          "because",
-          1
-        ],
-        [
           "disabled",
           1
         ],
         [
           "older",
+          1
+        ],
+        [
+          "a",
           1
         ]
       ]
@@ -178,35 +178,43 @@
     "paid_promotion": false,
     "live_status": "none",
     "chart_rank": 1,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "4665928",
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "4707925",
     "published": "2026-12-17T14:15:01Z",
     "category": "2",
     "category_name": "Autos & Vehicles",
     "requested_category": 2,
     "requested_category_name": "Autos & Vehicles",
     "tags": [],
-    "likes": "113023",
-    "comments": "1448",
-    "age_hours": 13.1168,
-    "views_per_hour": 355720.6097,
-    "like_rate": 2.4223,
+    "likes": "113961",
+    "comments": "1459",
+    "age_hours": 13.2006,
+    "views_per_hour": 356645.9231,
+    "like_rate": 2.4206,
     "comment_rate": 0.031,
-    "engagement_rate": 2.4533,
+    "engagement_rate": 2.4516,
     "title_characters": 48,
     "title_words": 8,
     "hashtags": [],
     "duration_seconds": 27,
     "category_comparison": {
       "sample_size": 1,
-      "views_median": 4665928.0,
-      "views_per_hour_median": 355720.6097,
-      "like_rate_median": 2.4223,
+      "views_median": 4707925.0,
+      "views_per_hour_median": 356645.9231,
+      "like_rate_median": 2.4206,
       "comment_rate_median": 0.031,
       "duration_seconds_median": 27.0,
       "top_two_view_gap": null,
       "common_tags": [],
       "common_title_words": [
+        [
+          "ig",
+          1
+        ],
+        [
+          "into",
+          1
+        ],
         [
           "1an",
           1
@@ -216,7 +224,7 @@
           1
         ],
         [
-          "ig",
+          "zx",
           1
         ],
         [
@@ -224,19 +232,11 @@
           1
         ],
         [
-          "into",
+          "store",
           1
         ],
         [
           "biker",
-          1
-        ],
-        [
-          "zx",
-          1
-        ],
-        [
-          "store",
           1
         ],
         [
@@ -292,8 +292,8 @@
     "paid_promotion": false,
     "live_status": "none",
     "chart_rank": 23,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "436328",
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "440214",
     "published": "2026-12-17T18:52:53Z",
     "category": "10",
     "category_name": "Music",
@@ -330,25 +330,25 @@
       "Kodak Black Happy Birthday Kodak",
       "Happy Birthday Kodak"
     ],
-    "likes": "30591",
-    "comments": "2268",
-    "age_hours": 8.4857,
-    "views_per_hour": 51419.0756,
-    "like_rate": 7.011,
-    "comment_rate": 0.5198,
-    "engagement_rate": 7.5308,
+    "likes": "30740",
+    "comments": "2276",
+    "age_hours": 8.5694,
+    "views_per_hour": 51370.1798,
+    "like_rate": 6.983,
+    "comment_rate": 0.517,
+    "engagement_rate": 7.5,
     "title_characters": 47,
     "title_words": 8,
     "hashtags": [],
     "duration_seconds": 193,
     "category_comparison": {
       "sample_size": 2,
-      "views_median": 4789957.0,
-      "views_per_hour_median": 230110.08495,
-      "like_rate_median": 5.33825,
-      "comment_rate_median": 0.35760000000000003,
+      "views_median": 4810691.0,
+      "views_per_hour_median": 230160.3689,
+      "like_rate_median": 5.31865,
+      "comment_rate_median": 0.35585,
       "duration_seconds_median": 231.5,
-      "top_two_view_gap": -8707258,
+      "top_two_view_gap": -8740954,
       "common_tags": [
         [
           "kodak black happy birthday kodak",
@@ -359,15 +359,7 @@
           1
         ],
         [
-          "kodak bill israel",
-          1
-        ],
-        [
-          "kodak black easter in miami",
-          1
-        ],
-        [
-          "kodak easter",
+          "kodak black haitian boy kodak",
           1
         ],
         [
@@ -375,37 +367,41 @@
           1
         ],
         [
-          "codeine dreaming",
-          1
-        ],
-        [
           "easter in miami",
           1
         ],
         [
-          "kodak",
+          "kodak bill israel",
           1
         ],
         [
           "kodak black bill israel",
           1
+        ],
+        [
+          "roll in peace",
+          1
+        ],
+        [
+          "drowning",
+          1
+        ],
+        [
+          "kodak black i knew it",
+          1
         ]
       ],
       "common_title_words": [
         [
-          "me",
-          1
-        ],
-        [
-          "picture",
-          1
-        ],
-        [
-          "music",
+          "kodak",
           1
         ],
         [
           "video",
+          1
+        ],
+        [
+          "me",
           1
         ],
         [
@@ -417,19 +413,23 @@
           1
         ],
         [
-          "kodak",
+          "picture",
           1
         ],
         [
-          "v",
+          "music",
+          1
+        ],
+        [
+          "m",
+          1
+        ],
+        [
+          "kids",
           1
         ],
         [
           "irreplaceable",
-          1
-        ],
-        [
-          "stray",
           1
         ]
       ]
@@ -480,22 +480,22 @@
     "definition": "hd",
     "paid_promotion": false,
     "live_status": "none",
-    "chart_rank": 50,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "899369",
+    "chart_rank": 47,
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "903680",
     "published": "2026-12-17T08:42:26Z",
     "category": "17",
     "category_name": "Sports",
     "requested_category": 17,
     "requested_category_name": "Sports",
     "tags": [],
-    "likes": "22706",
-    "comments": "667",
-    "age_hours": 18.6599,
-    "views_per_hour": 48197.9822,
-    "like_rate": 2.5247,
-    "comment_rate": 0.0742,
-    "engagement_rate": 2.5988,
+    "likes": "22774",
+    "comments": "671",
+    "age_hours": 18.7436,
+    "views_per_hour": 48212.6898,
+    "like_rate": 2.5201,
+    "comment_rate": 0.0743,
+    "engagement_rate": 2.5944,
     "title_characters": 34,
     "title_words": 7,
     "hashtags": [
@@ -504,20 +504,16 @@
     "duration_seconds": 31,
     "category_comparison": {
       "sample_size": 1,
-      "views_median": 899369.0,
-      "views_per_hour_median": 48197.9822,
-      "like_rate_median": 2.5247,
-      "comment_rate_median": 0.0742,
+      "views_median": 903680.0,
+      "views_per_hour_median": 48212.6898,
+      "like_rate_median": 2.5201,
+      "comment_rate_median": 0.0743,
       "duration_seconds_median": 31.0,
       "top_two_view_gap": null,
       "common_tags": [],
       "common_title_words": [
         [
-          "worst",
-          1
-        ],
-        [
-          "call",
+          "the",
           1
         ],
         [
@@ -525,15 +521,19 @@
           1
         ],
         [
+          "shorts",
+          1
+        ],
+        [
+          "call",
+          1
+        ],
+        [
           "foul",
           1
         ],
         [
-          "the",
-          1
-        ],
-        [
-          "shorts",
+          "worst",
           1
         ]
       ]
@@ -586,8 +586,8 @@
     "paid_promotion": false,
     "live_status": "none",
     "chart_rank": 1,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "190600",
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "195762",
     "published": "2026-12-17T23:00:29Z",
     "category": "20",
     "category_name": "Gaming",
@@ -605,25 +605,25 @@
       "scary",
       "jumpscare"
     ],
-    "likes": "8217",
-    "comments": "741",
-    "age_hours": 4.3591,
-    "views_per_hour": 43725.0665,
-    "like_rate": 4.3111,
-    "comment_rate": 0.3888,
-    "engagement_rate": 4.6999,
+    "likes": "8353",
+    "comments": "747",
+    "age_hours": 4.4428,
+    "views_per_hour": 44062.9547,
+    "like_rate": 4.2669,
+    "comment_rate": 0.3816,
+    "engagement_rate": 4.6485,
     "title_characters": 45,
     "title_words": 8,
     "hashtags": [],
     "duration_seconds": 6869,
     "category_comparison": {
-      "sample_size": 31,
-      "views_median": 248514.0,
-      "views_per_hour_median": 23548.9888,
-      "like_rate_median": 2.0129,
-      "comment_rate_median": 0.1618,
-      "duration_seconds_median": 1645.0,
-      "top_two_view_gap": -473288,
+      "sample_size": 32,
+      "views_median": 246661.5,
+      "views_per_hour_median": 23448.9844,
+      "like_rate_median": 2.0067,
+      "comment_rate_median": 0.15735,
+      "duration_seconds_median": 1597.5,
+      "top_two_view_gap": -472974,
       "common_tags": [
         [
           "gaming",
@@ -654,15 +654,15 @@
           2
         ],
         [
-          "funnyroblox",
-          2
-        ],
-        [
-          "crazy fan girl",
+          "techyblox",
           2
         ],
         [
           "crazy fan girls",
+          2
+        ],
+        [
+          "crazy fan girl",
           2
         ]
       ],
@@ -673,7 +673,7 @@
         ],
         [
           "in",
-          8
+          9
         ],
         [
           "i",
@@ -684,20 +684,20 @@
           6
         ],
         [
+          "roblox",
+          6
+        ],
+        [
           "the",
           5
         ],
         [
-          "roblox",
-          5
+          "this",
+          4
         ],
         [
           "game",
           4
-        ],
-        [
-          "this",
-          3
         ],
         [
           "minecraft",
@@ -761,49 +761,41 @@
     "definition": "hd",
     "paid_promotion": false,
     "live_status": "none",
-    "chart_rank": 14,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "39448",
+    "chart_rank": 13,
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "40062",
     "published": "2026-12-17T19:21:49Z",
     "category": "22",
     "category_name": "People & Blogs",
     "requested_category": 22,
     "requested_category_name": "People & Blogs",
     "tags": [],
-    "likes": "2479",
-    "comments": "447",
-    "age_hours": 8.0035,
-    "views_per_hour": 4928.8435,
-    "like_rate": 6.2842,
-    "comment_rate": 1.1331,
-    "engagement_rate": 7.4174,
+    "likes": "2515",
+    "comments": "452",
+    "age_hours": 8.0872,
+    "views_per_hour": 4953.7393,
+    "like_rate": 6.2778,
+    "comment_rate": 1.1283,
+    "engagement_rate": 7.406,
     "title_characters": 43,
     "title_words": 10,
     "hashtags": [],
     "duration_seconds": 3203,
     "category_comparison": {
       "sample_size": 3,
-      "views_median": 39448.0,
-      "views_per_hour_median": 4928.8435,
-      "like_rate_median": 6.2842,
-      "comment_rate_median": 1.1331,
+      "views_median": 40062.0,
+      "views_per_hour_median": 4953.7393,
+      "like_rate_median": 6.2778,
+      "comment_rate_median": 1.1283,
       "duration_seconds_median": 2390.0,
-      "top_two_view_gap": 18267,
+      "top_two_view_gap": 18441,
       "common_tags": [
         [
-          "waynesville nc",
+          "annual christmas party",
           1
         ],
         [
-          "pressley family",
-          1
-        ],
-        [
-          "haywood county nc",
-          1
-        ],
-        [
-          "christmas party",
+          "appalachia",
           1
         ],
         [
@@ -811,7 +803,15 @@
           1
         ],
         [
-          "appalachia",
+          "christmas party",
+          1
+        ],
+        [
+          "waynesville nc",
+          1
+        ],
+        [
+          "haywood county nc",
           1
         ],
         [
@@ -823,7 +823,7 @@
           1
         ],
         [
-          "annual christmas party",
+          "pressley family",
           1
         ],
         [
@@ -833,10 +833,6 @@
       ],
       "common_title_words": [
         [
-          "a",
-          2
-        ],
-        [
           "the",
           2
         ],
@@ -845,15 +841,19 @@
           2
         ],
         [
-          "new",
+          "a",
+          2
+        ],
+        [
+          "city",
+          1
+        ],
+        [
+          "scam",
           1
         ],
         [
           "york",
-          1
-        ],
-        [
-          "is",
           1
         ],
         [
@@ -865,11 +865,11 @@
           1
         ],
         [
-          "scam",
+          "new",
           1
         ],
         [
-          "city",
+          "is",
           1
         ]
       ]
@@ -920,8 +920,8 @@
     "paid_promotion": false,
     "live_status": "none",
     "chart_rank": 4,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "9503610",
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "9554517",
     "published": "2026-12-17T12:07:54Z",
     "category": "24",
     "category_name": "Entertainment",
@@ -930,13 +930,13 @@
     "tags": [
       "memes"
     ],
-    "likes": "116676",
-    "comments": "1961",
-    "age_hours": 15.2354,
-    "views_per_hour": 623782.9128,
-    "like_rate": 1.2277,
-    "comment_rate": 0.0206,
-    "engagement_rate": 1.2483,
+    "likes": "117319",
+    "comments": "1981",
+    "age_hours": 15.3192,
+    "views_per_hour": 623696.8381,
+    "like_rate": 1.2279,
+    "comment_rate": 0.0207,
+    "engagement_rate": 1.2486,
     "title_characters": 32,
     "title_words": 6,
     "hashtags": [
@@ -953,10 +953,10 @@
     "duration_seconds": 13,
     "category_comparison": {
       "sample_size": 1,
-      "views_median": 9503610.0,
-      "views_per_hour_median": 623782.9128,
-      "like_rate_median": 1.2277,
-      "comment_rate_median": 0.0206,
+      "views_median": 9554517.0,
+      "views_per_hour_median": 623696.8381,
+      "like_rate_median": 1.2279,
+      "comment_rate_median": 0.0207,
       "duration_seconds_median": 13.0,
       "top_two_view_gap": null,
       "common_tags": [
@@ -967,11 +967,7 @@
       ],
       "common_title_words": [
         [
-          "cannot",
-          1
-        ],
-        [
-          "this",
+          "be",
           1
         ],
         [
@@ -979,7 +975,11 @@
           1
         ],
         [
-          "be",
+          "this",
+          1
+        ],
+        [
+          "cannot",
           1
         ],
         [
@@ -1039,9 +1039,9 @@
     "definition": "hd",
     "paid_promotion": false,
     "live_status": "none",
-    "chart_rank": 13,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "3553246",
+    "chart_rank": 9,
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "3563722",
     "published": "2026-12-17T16:30:50Z",
     "category": "25",
     "category_name": "News & Politics",
@@ -1068,13 +1068,13 @@
       "Dana Bash",
       "Manu Raju"
     ],
-    "likes": "33568",
-    "comments": "7379",
-    "age_hours": 10.8532,
-    "views_per_hour": 327390.8782,
-    "like_rate": 0.9447,
-    "comment_rate": 0.2077,
-    "engagement_rate": 1.1524,
+    "likes": "33603",
+    "comments": "7391",
+    "age_hours": 10.9369,
+    "views_per_hour": 325842.5055,
+    "like_rate": 0.9429,
+    "comment_rate": 0.2074,
+    "engagement_rate": 1.1503,
     "title_characters": 64,
     "title_words": 9,
     "hashtags": [
@@ -1085,12 +1085,12 @@
     "duration_seconds": 697,
     "category_comparison": {
       "sample_size": 7,
-      "views_median": 532382.0,
-      "views_per_hour_median": 46733.5183,
-      "like_rate_median": 3.2373,
-      "comment_rate_median": 0.3644,
+      "views_median": 532646.0,
+      "views_per_hour_median": 46671.6281,
+      "like_rate_median": 3.2359,
+      "comment_rate_median": 0.3634,
       "duration_seconds_median": 697.0,
-      "top_two_view_gap": 3199810,
+      "top_two_view_gap": 3207952,
       "common_tags": [
         [
           "republicans",
@@ -1101,7 +1101,7 @@
           3
         ],
         [
-          "cnn",
+          "epstein files",
           2
         ],
         [
@@ -1113,11 +1113,11 @@
           2
         ],
         [
-          "latest news",
+          "cnn",
           2
         ],
         [
-          "epstein files",
+          "latest news",
           2
         ],
         [
@@ -1125,11 +1125,11 @@
           2
         ],
         [
-          "rep. ro khanna",
+          "wolf blitzer",
           1
         ],
         [
-          "manu raju",
+          "speaker mike johnson",
           1
         ]
       ],
@@ -1167,11 +1167,11 @@
           2
         ],
         [
-          "howard",
+          "lutnick",
           2
         ],
         [
-          "lutnick",
+          "howard",
           2
         ]
       ]
@@ -1223,37 +1223,37 @@
     "paid_promotion": false,
     "live_status": "none",
     "chart_rank": 18,
-    "collected_at": "2026-12-18T03:22:01.600501+00:00",
-    "views": "198660",
+    "collected_at": "2026-12-18T03:27:03.006852+00:00",
+    "views": "201114",
     "published": "2026-12-17T17:30:37Z",
     "category": "28",
     "category_name": "Science & Technology",
     "requested_category": 28,
     "requested_category_name": "Science & Technology",
     "tags": [],
-    "likes": "1837",
+    "likes": "1850",
     "comments": "175",
-    "age_hours": 9.8568,
-    "views_per_hour": 20154.5456,
-    "like_rate": 0.9247,
-    "comment_rate": 0.0881,
-    "engagement_rate": 1.0128,
+    "age_hours": 9.9406,
+    "views_per_hour": 20231.6621,
+    "like_rate": 0.9199,
+    "comment_rate": 0.087,
+    "engagement_rate": 1.0069,
     "title_characters": 38,
     "title_words": 8,
     "hashtags": [],
     "duration_seconds": 13,
     "category_comparison": {
       "sample_size": 1,
-      "views_median": 198660.0,
-      "views_per_hour_median": 20154.5456,
-      "like_rate_median": 0.9247,
-      "comment_rate_median": 0.0881,
+      "views_median": 201114.0,
+      "views_per_hour_median": 20231.6621,
+      "like_rate_median": 0.9199,
+      "comment_rate_median": 0.087,
       "duration_seconds_median": 13.0,
       "top_two_view_gap": null,
       "common_tags": [],
       "common_title_words": [
         [
-          "turned",
+          "into",
           1
         ],
         [
@@ -1261,7 +1261,7 @@
           1
         ],
         [
-          "i",
+          "turned",
           1
         ],
         [
@@ -1269,7 +1269,7 @@
           1
         ],
         [
-          "into",
+          "i",
           1
         ],
         [
@@ -1277,11 +1277,11 @@
           1
         ],
         [
-          "stand",
+          "keyboard",
           1
         ],
         [
-          "keyboard",
+          "stand",
           1
         ]
       ]
