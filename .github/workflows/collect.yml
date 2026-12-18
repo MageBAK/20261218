@@ -42,7 +42,7 @@ jobs:
           else
             echo "[Model] Using cached file"
           fi
-      - name: Extract keywords and generate Shorts titles
+      - name: Extract English keyword summary
         if: steps.collect.outputs.found == 'true'
         run: |
           echo '[Docker] Preparing runtime image'
@@ -55,7 +55,7 @@ jobs:
             if curl -fs http://127.0.0.1:8080/health >/dev/null; then
               echo '[AI] Server ready - starting keyword extraction'
               python3 summarize.py
-              echo '[AI] Keyword and title generation complete'
+              echo '[AI] Keyword summary complete'
               exit 0
             fi
             sleep 2
