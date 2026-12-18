@@ -24,15 +24,17 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Perform these 4 silent grammar elimination steps on line 1 inside <raw_titles>. Do not print the steps.
+SYSTEM = """Rewrite the original YouTube title to spark curiosity.
 
-Step 1 (strip non-lexical tokens): Ignore emojis, punctuation, hashtags, slash handles, dates, episode codes, and trailing channel or format labels after a pipe or dash.
-Step 2 (strip function words): Ignore articles, determiners, pronouns, auxiliary verbs, linking verbs, prepositions, conjunctions, interjections, and sentence adverbs.
-Step 3 (strip predicate and framing elements): Ignore main clause verbs, predicate adjectives describing reactions, clickbait hype modifiers, and framing clauses.
-Step 4 (select final survivor): From the remaining nouns and proper names, pick the single most central unbroken span (1 word, or 2 adjacent words only when they form one proper name). Copy exact adjacent characters and letter case from line 1 without skipping middle words.
+1. Identify the central subject.
+2. Identify the most intriguing detail.
+3. Create a curiosity gap without inventing facts.
+4. Write a concise, natural English title.
 
+Preserve the original meaning and proper names.
+Avoid misleading claims and exaggerated promises.
 Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
-Print only that surviving plain text span on 1 line, with no bullets, quotes, numbers, tags, or extra words.
+Output only the rewritten title on one line.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -56,9 +58,9 @@ def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=409
     usage = result.get("usage", {})
     print(f"[AI] Finish reason: {reason} | Input tokens: {usage.get('prompt_tokens', '?')} | Output tokens: {usage.get('completion_tokens', '?')} | Total tokens: {usage.get('total_tokens', '?')} | Output characters: {len(output)}", flush=True)
     if not output:
-        print("[AI] No keywords returned for this batch", flush=True)
+        print("[AI] No rewritten title returned", flush=True)
     if reason == "length":
-        print("::warning::Model output truncated; partial keywords follow", flush=True)
+        print("::warning::Model output truncated; partial title follows", flush=True)
     return output
 
 def log_group(name, content):
@@ -71,45 +73,17 @@ def log_group(name, content):
     print("::" + token + "::", flush=True)
     print("::endgroup::", flush=True)
 
-import re
-
-sizes = [1] * len(titles)
-print(f"[AI] {len(titles)} titles | Batch sizes: {sizes} | Local numbering", flush=True)
-groups = {}
-start = 0
-for size in sizes:
-    batch = titles[start:start + size]
-    raw = "<raw_titles>\n" + "\n".join(
-        f"{i + 1}. {item['title']}" for i, item in enumerate(batch)
-    ) + "\n</raw_titles>"
-    log_group(f"Raw titles {start + 1}-{start + len(batch)}", raw)
+print(f"[AI] {len(titles)} titles | One title per call", flush=True)
+accepted = 0
+for number, item in enumerate(titles, 1):
+    original = item["title"]
+    raw = "<raw_titles>\n1. " + original + "\n</raw_titles>"
+    log_group(f"Raw title {number}", raw)
     result = generate(SYSTEM, raw, max_tokens=512)
-    log_group(f"Keywords {start + 1}-{start + len(batch)}", result)
-    # Format only a single plain-text response; never repair or shorten keywords.
-    formatted = f"- {result} (w=1) [1]" if result and len(result.splitlines()) == 1 else ""
-    log_group(f"Formatted keywords {start + 1}-{start + len(batch)}", formatted or "No single-line keyword")
-    for line in formatted.splitlines():
-        match = re.fullmatch(r"- (.+?) \(w=([12])\) \[(\d+)\]", line.strip())
-        if not match:
-            continue
-        keyword, weight, number = match.groups()
-        local = int(number)
-        if not 1 <= local <= len(batch):
-            continue
-        number = start + local
-        main_title = titles[number - 1]["title"].split("#", 1)[0]
-        if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
-            continue
-        if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
-            continue
-        if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title):
-            continue
-        group = groups.setdefault(number, [])
-        if len(group) < 1 and not any(k.casefold() == keyword.casefold() for k, _ in group):
-            group.append((keyword, int(weight)))
-
-    start += size
-
-print(f"[AI] Validated title coverage: {len(groups)}/{len(titles)}", flush=True)
-validated = "\n".join(f"- {keyword} (w={weight}) [{number}]" for number, group in sorted(groups.items()) for keyword, weight in group)
-log_group("Validated English keyword summary", validated or "No valid keywords")
+    log_group(f"Title comparison {number}", f"Original: {original}\nRewritten: {result}")
+    if result and len(result.splitlines()) == 1 and any(ch.isalpha() for ch in result) and result != original:
+        accepted += 1
+    else:
+        print("[AI] Rejected: empty, multiline, non-alphabetic or unchanged output", flush=True)
+print(f"[AI] Basic rewrite coverage: {accepted}/{len(titles)}", flush=True)
+print("[AI] Semantic fidelity and curiosity require separate evaluation", flush=True)
