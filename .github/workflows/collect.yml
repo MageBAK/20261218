@@ -19,12 +19,22 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Detect image CPU profile
+        id: cpu
+        run: |
+          set -euo pipefail
+          profile=baseline
+          if awk '/^flags[[:space:]]*:/ { if ($0 ~ / avx2 / && $0 ~ / fma / && $0 ~ / f16c / && $0 ~ / bmi2 /) ok=1; exit } END { exit !ok }' /proc/cpuinfo; then
+            profile=avx2
+          fi
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+          echo "[Image CPU] $profile"
       - name: Restore image runtime cache
         id: image-runtime-cache
         uses: actions/cache/restore@v5
         with:
           path: ~/.cache/z-image/runtime
-          key: z-image-server-9496c7b-v3-${{ runner.os }}-${{ runner.arch }}
+          key: z-image-server-9496c7b-v4-${{ runner.os }}-${{ runner.arch }}-${{ steps.cpu.outputs.profile }}
       - name: Prepare image runtime
         run: |
           set -euo pipefail
@@ -36,13 +46,17 @@ jobs:
             git -C "$build/src" checkout 9496c7b72441f32fc82c5628110cc4a408000b3e
             git -C "$build/src" submodule update --init --recursive --depth 1
             git -C "$build/src" rev-parse HEAD | tee "$root/runtime/source-revision"
+            simd=OFF
+            if [ "${{ steps.cpu.outputs.profile }}" = avx2 ]; then
+              simd=ON
+            fi
             cmake -S "$build/src" -B "$build/build" \
               -DSD_BUILD_EXAMPLES=ON -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_OPENSSL=OFF \
               -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
               -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" \
               -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic" \
-              -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF \
-              -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF \
+              -DGGML_NATIVE=OFF -DGGML_AVX="$simd" -DGGML_AVX2="$simd" \
+              -DGGML_BMI2="$simd" -DGGML_FMA="$simd" -DGGML_F16C="$simd" \
               -DGGML_AVX512=OFF -DGGML_CPU_ALL_VARIANTS=OFF
             cmake --build "$build/build" --config Release --target sd-server -j 4
             server="$(find "$build/build" -type f -name sd-server -executable -print -quit)"
