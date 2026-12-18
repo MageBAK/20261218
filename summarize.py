@@ -6,25 +6,28 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Read each numbered title completely. Extract two meaningful nouns or noun phrases (1 or 2 adjacent words each), regardless of position.
-- Prefer specific people, animals, objects, events, names and works. Never select words merely because they come first.
-- Never extract pronouns, determiners or standalone verbs (He, She, They, I, you, his, her, my, their, this, that, fulfilled, called, saw, made, got).
-- Copy exact contiguous spelling, capitalization and endings. For possessive nouns, copy the noun without the possessive suffix.
-- If an artist and quoted work both appear, extract both separately.
-- Ignore quotes, release tags, hashtag suffixes, emojis, social handles, episode codes and filler.
-- Skip greetings and chatter. Output one keyword if only one is meaningful; never invent another.
-- w=2 only for proper names, groups, songs, brands or places; w=1 for common nouns and noun phrases regardless of capitalization.
+SYSTEM = """Task: Read each numbered title completely. Select up to two distinct proper names (1 or 2 adjacent words each). If fewer than two exist, fill remaining slots with meaningful common noun phrases.
+- If two proper names appear, output BOTH separately, from left to right, even without quotation marks.
+- Extract names, places, groups, shows, songs, brands, nouns and noun phrases only.
+- Never extract greetings, filler, pronouns, determiners, prepositions or standalone verbs.
+- Copy exact contiguous spelling, capitalization and endings. Omit possessive suffixes.
+- Ignore quotes, release tags, hashtag suffixes, emojis, social handles and episode codes.
+- Skip chatter with no topic; never invent a keyword.
+- w=2 for proper names, places, groups, shows, songs or brands; w=1 for common nouns regardless of capitalization.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Copy the actual source number, including numbers greater than 3.
 - Output only: - exact substring (w=N) [exact source number]
 Example input:
-4. NewJeans "Super Shy" M/V
+4. Yes, South Korea is in Squid Game
 5. She saved her cat’s last toy
+6. NewJeans "Super Shy" M/V
 Example output:
-- NewJeans (w=2) [4]
-- Super Shy (w=2) [4]
+- South Korea (w=2) [4]
+- Squid Game (w=2) [4]
 - cat (w=1) [5]
 - last toy (w=1) [5]
+- NewJeans (w=2) [6]
+- Super Shy (w=2) [6]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
