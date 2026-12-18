@@ -79,7 +79,7 @@ def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=409
     output = (choice["message"]["content"] or "").strip()
     reason = choice.get("finish_reason")
     usage = result.get("usage", {})
-    print(f"[AI] 종료 사유: {reason} | 입력 토큰: {usage.get('prompt_tokens', '?')} | 출력 토큰: {usage.get('completion_tokens', '?')} | 전체 토큰: {usage.get('total_tokens', '?')} | 출력 문자: {len(output)}", flush=True)
+    print(f"[AI] Finish reason: {reason} | Input tokens: {usage.get('prompt_tokens', '?')} | Output tokens: {usage.get('completion_tokens', '?')} | Total tokens: {usage.get('total_tokens', '?')} | Output characters: {len(output)}", flush=True)
     if not output:
         raise SystemExit("Model output empty")
     if reason == "length":
@@ -96,14 +96,14 @@ def log_group(name, content):
     print("::" + token + "::", flush=True)
     print("::endgroup::", flush=True)
 
-print(f"[AI] 제목 {len(titles)}개 | 전체 일괄 추론 1회", flush=True)
+print(f"[AI] {len(titles)} titles | Single batch", flush=True)
 raw = "<raw_titles>\n" + "\n".join(
     f"{i + 1}. {item['title']}" for i, item in enumerate(titles)
 ) + "\n</raw_titles>"
-log_group("원문 제목 전체", raw)
+log_group("All raw titles", raw)
 keywords = generate(SYSTEM, raw)
-log_group("영어 키워드 및 가중치", keywords)
+log_group("English keywords and weights", keywords)
 
-print("[AI] 키워드 기반 쇼츠 제목 후보 생성 시작", flush=True)
+print("[AI] Generating Shorts title candidates from keywords", flush=True)
 candidates = generate(TITLE_SYSTEM, "<keywords>\n" + keywords + "\n</keywords>", temperature=0.45, repeat_penalty=1.1, max_tokens=512)
-log_group("영어 쇼츠 제목 후보 3개", candidates)
+log_group("Three English Shorts title candidates", candidates)
