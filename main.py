@@ -56,7 +56,7 @@ def main():
         for item in data["items"]:
             snippet = item["snippet"]
             published = datetime.fromisoformat(snippet["publishedAt"].replace("Z", "+00:00"))
-            if cutoff <= published <= now:
+            if cutoff <= published <= now and snippet.get("categoryId") == str(category):
                 titles.append({
                     "title": snippet["title"],
                     "channel": snippet.get("channelTitle"),
@@ -73,7 +73,7 @@ def main():
                 })
         eligible_count = len(titles)
         titles = titles[:1]
-        print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours: {eligible_count} eligible / Selected: {len(titles)}")
+        print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours and actual category match: {eligible_count} eligible / Selected: {len(titles)}")
         if titles and os.environ.get("ANALYZE_INLINE") == "1":
             print(f"[Category] {category} ({categories.get(str(category), 'Unknown')}) | {len(titles)} titles", flush=True)
             with tempfile.TemporaryDirectory() as directory:
