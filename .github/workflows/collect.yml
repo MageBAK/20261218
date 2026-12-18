@@ -72,6 +72,9 @@ jobs:
           path: thumbnails/
           if-no-files-found: ignore
           retention-days: 30
+      - name: Remove temporary thumbnails
+        if: always()
+        run: rm -rf -- thumbnails/
       - name: Save results and rotation state
         if: success()
         run: |
