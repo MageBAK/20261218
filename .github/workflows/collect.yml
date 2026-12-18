@@ -161,6 +161,17 @@ jobs:
               image.save(final)
               print(f"[Image] Saved {output.name} and {final.name}", flush=True)
           PY
+      - name: Render narrated motion video
+        run: |
+          set -euo pipefail
+          if [ ! -s image_prompts.jsonl ]; then
+            echo "[Video] No scenes to render"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core
+          source "$RUNNER_TEMP/subtitle-env/bin/activate"
+          python3 -u render_video.py
       - name: Remove obsolete model caches
         env:
           GH_TOKEN: ${{ github.token }}
@@ -186,9 +197,10 @@ jobs:
             summary.txt
             image_prompts.jsonl
             generated_images/
+            generated_videos/
           if-no-files-found: ignore
           retention-days: 30
       - name: Remove temporary analysis files
         if: always()
-        run: rm -rf -- titles.json summary.txt image_prompts.jsonl generated_images/
+        run: rm -rf -- titles.json summary.txt image_prompts.jsonl generated_images/ generated_videos/
 
