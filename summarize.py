@@ -1,5 +1,4 @@
 import json
-import base64
 import re
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -26,7 +25,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Explain the specific appeal of the video, not its title or name. Use the title as the primary evidence, preserving its main subject and event; use relevant description and clearly visible image details to clarify them. Identify the concrete appeal of the main event; mention a surprising contrast or unresolved situation only when supported by the evidence. Write one short English phrase in your own words. If the evidence is insufficient, say Unknown. Do not invent facts."""
+SYSTEM = """Explain the specific appeal of the video, not its title or name. Use the title as the primary evidence, preserving its main subject and event; use relevant description to clarify them. Identify the concrete appeal of the main event; mention a surprising contrast or unresolved situation only when supported by the evidence. Write one short English phrase in your own words. If the evidence is insufficient, say Unknown. Do not invent facts."""
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
@@ -73,14 +72,7 @@ for number, item in enumerate(titles, 1):
     metadata["description"] = "\n".join(line for line in lines if line and line.casefold() != title and not re.search(r"https?://", line, re.I) and not all(word.startswith("#") for word in line.split()))[:1600]
     raw = "Title: " + (metadata["title"] or "") + "\nDescription: " + metadata["description"]
     log_group(f"Video input {number}", raw)
-    image_path = Path("thumbnails") / (str(item.get("video_id", "")) + ".jpg")
     content = [{"type": "text", "text": "<video_data>\n" + raw + "\n</video_data>\n\n<task>What specific thing would the viewer want to discover?</task>"}]
-    if item.get("thumbnail_downloaded") and image_path.is_file():
-        image = base64.b64encode(image_path.read_bytes()).decode("ascii")
-        content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}})
-        print("[AI] Thumbnail attached", flush=True)
-    else:
-        print("::warning::Thumbnail unavailable; text-only analysis", flush=True)
     result = generate(SYSTEM, content, max_tokens=512)
     log_group(f"Curiosity analysis {number}", result)
     with Path("summary.txt").open("a", encoding="utf-8") as handle:
