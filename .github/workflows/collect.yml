@@ -12,56 +12,56 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Git 기본 브랜치 설정
+      - name: Configure Git default branch
         run: git config --global init.defaultBranch main
-      - name: 저장소 체크아웃
+      - name: Checkout repository
         uses: actions/checkout@v5
-      - name: 영상 수집
+      - name: Collect videos
         id: collect
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 main.py
-      - name: 모델 캐시 복원
+      - name: Restore model cache
         if: steps.collect.outputs.found == 'true'
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
           key: qwen35-08b-q4km-v1
-      - name: 모델 파일 준비
+      - name: Prepare model file
         if: steps.collect.outputs.found == 'true'
         run: |
           mkdir -p ~/.cache/youtube-model
           model=~/.cache/youtube-model/Qwen3.5-0.8B-Q4_K_M.gguf
           if [ ! -s "$model" ]; then
-            echo "[모델] 캐시 없음 - 다운로드 시작"
+            echo "[Model] Cache miss - downloading"
             curl --silent --show-error --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/c61c105fd9f6919021a9f13e7d98f11edfddc41e/Qwen3.5-0.8B-Q4_K_M.gguf
             mv "$model.tmp" "$model"
-            echo "[모델] 다운로드 완료"
+            echo "[Model] Download complete"
           else
-            echo "[모델] 캐시 파일 사용"
+            echo "[Model] Using cached file"
           fi
-      - name: AI 키워드 추출
+      - name: Extract keywords and generate Shorts titles
         if: steps.collect.outputs.found == 'true'
         run: |
-          echo '[Docker] 실행 이미지 준비 중'
+          echo '[Docker] Preparing runtime image'
           docker pull --quiet ghcr.io/ggml-org/llama.cpp:server
-          echo '[Docker] 이미지 준비 완료'
+          echo '[Docker] Image ready'
           docker run --pull=never -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-0.8B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja >/dev/null
-          echo '[AI] 서버 준비 대기 중'
+          echo '[AI] Waiting for server'
           trap 'docker rm -f qwen-trends >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 120); do
             if curl -fs http://127.0.0.1:8080/health >/dev/null; then
-              echo '[AI] 서버 준비 완료 - 키워드 추출 시작'
+              echo '[AI] Server ready - starting keyword extraction'
               python3 summarize.py
-              echo '[AI] 키워드 추출 완료'
+              echo '[AI] Keyword and title generation complete'
               exit 0
             fi
             sleep 2
           done
-          echo '::error::AI 서버 준비 시간 초과'
+          echo '::error::AI server readiness timeout'
           docker logs qwen-trends
           exit 1
-      - name: 수집 결과 및 순회 상태 저장
+      - name: Save results and rotation state
         if: steps.collect.outputs.found == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -70,7 +70,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Update YouTube titles and rotation state"
             git push
-            echo '[저장] 결과 및 다음 카테고리 저장 완료'
+            echo '[Save] Results and next category saved'
           else
-            echo '[저장] 변경 사항 없음'
+            echo '[Save] No changes'
           fi
