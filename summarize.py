@@ -6,22 +6,23 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Read each local numbered title in order. Choose one meaningful keyword of 1 or 2 adjacent words from each title with a topic.
-- Stop reading at the first hash symbol.
-- Copy exact spelling, spaces and letter casing.
-- Choose a name, noun or meaningful topic phrase without a leading article. Skip chatter without a topic.
-- Match the output number to the input number.
-- w=2 for proper names, characters, named works or brands; w=1 for common nouns or phrases.
+SYSTEM = """Task: Read each local numbered title independently, in order. Choose one meaningful noun or proper name of 1 or 2 adjacent words from that exact title only.
+- Every keyword must contain letters.
+- Copy exact spelling, spaces and letter casing from its own title.
+- Skip leading news labels and articles. Stop reading at the first hash symbol.
+- Choose the main topic, not a verb, adjective or incidental word. Skip chatter without a topic.
+- Match the output number to its own input number.
+- w=2 for proper names, people, organizations, networks, named works or brands; w=1 for common nouns.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only: - exact keyword (w=N) [local number]
 Example input:
-1. Late night lock in
-2. That seems like fair coaching
-3. Sora and Ken painted together
+1. BREAKING: Five officials discuss rules at UNESCO
+2. Local Channel News with Maya Lin
+3. Dana Park hearing LIVE: Testimony on AMD
 Example output:
-- lock in (w=1) [1]
-- coaching (w=1) [2]
-- Sora (w=2) [3]
+- UNESCO (w=2) [1]
+- Maya Lin (w=2) [2]
+- AMD (w=2) [3]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
