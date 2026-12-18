@@ -107,7 +107,13 @@ for start in range(0, len(titles), 3):
 
 eligible = [(n, g) for n, g in groups.items() if len(g) >= 2]
 if not eligible:
-    print("::warning::No topic with at least two validated keywords; title generation skipped")
+    print("[AI] Insufficient validated keywords; using one original title as factual context", flush=True)
+    number = next(iter(groups), 1)
+    raw_title = titles[number - 1]["title"]
+    log_group(f"Fallback topic | Source {number}", raw_title)
+    fallback_system = TITLE_SYSTEM + "\nFallback: The input is one original title, not a keyword list. Preserve its factual meaning, ignore hashtags and handles, and use neutral paraphrases only. If it has no clear topic, output three neutral topic labels without inventing facts."
+    candidates = generate(fallback_system, "<raw_title>\n" + raw_title + "\n</raw_title>", temperature=0.3, repeat_penalty=1.1, max_tokens=256)
+    log_group("Three English Shorts title candidates", candidates)
 else:
     number, group = max(eligible, key=lambda pair: (len(pair[1]), sum(w for _, w in pair[1]), -pair[0]))
     clean = ", ".join(k for k, _ in group)
