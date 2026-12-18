@@ -1,15 +1,6 @@
 name: YouTube Collect
 on:
   workflow_dispatch:
-    inputs:
-      rotation_mode:
-        description: Categories to process
-        type: choice
-        options:
-          - full
-          - remaining
-          - single
-        default: full
 permissions:
   contents: write
 concurrency:
@@ -47,7 +38,7 @@ jobs:
       - name: Collect and extract keywords category by category
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          ROTATION_MODE: ${{ inputs.rotation_mode }}
+          ROTATION_MODE: 'full'
           ANALYZE_INLINE: '1'
         run: |
           echo '[Docker] Preparing runtime image'
