@@ -29,13 +29,10 @@ SYSTEM = """Perform these 4 silent grammar elimination steps on line 1 inside <r
 Step 1 (strip non-lexical tokens): Ignore emojis, punctuation, hashtags, slash handles, dates, episode codes, and trailing channel or format labels after a pipe or dash.
 Step 2 (strip function words): Ignore articles, determiners, pronouns, auxiliary verbs, linking verbs, prepositions, conjunctions, interjections, and sentence adverbs.
 Step 3 (strip predicate and framing elements): Ignore main clause verbs, predicate adjectives describing reactions, clickbait hype modifiers, and framing clauses.
-Step 4 (select final survivor): From the remaining nouns and proper names, pick the single most central unbroken span (1 word, or 2 to 3 adjacent words when they form one proper name, game, show, or bill). Copy exact adjacent characters and letter case from line 1 without skipping middle words.
+Step 4 (select final survivor): From the remaining nouns and proper names, pick the single most central unbroken span (1 word, or 2 adjacent words only when they form one proper name). Copy exact adjacent characters and letter case from line 1 without skipping middle words.
 
 Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
-Print 1 line only, replacing WORD with the surviving span, when a suitable keyword exists:
-- WORD (w=1) [1]
-- WORD (w=2) [1]
-Use (w=2) for a proper name, brand, game, product, show, bill, or place, and (w=1) for a common noun.
+Print only that surviving plain text span on 1 line, with no bullets, quotes, numbers, tags, or extra words.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -88,7 +85,10 @@ for size in sizes:
     log_group(f"Raw titles {start + 1}-{start + len(batch)}", raw)
     result = generate(SYSTEM, raw, max_tokens=512)
     log_group(f"Keywords {start + 1}-{start + len(batch)}", result)
-    for line in result.splitlines():
+    # Format only a single plain-text response; never repair or shorten keywords.
+    formatted = f"- {result} (w=1) [1]" if result and len(result.splitlines()) == 1 else ""
+    log_group(f"Formatted keywords {start + 1}-{start + len(batch)}", formatted or "No single-line keyword")
+    for line in formatted.splitlines():
         match = re.fullmatch(r"- (.+?) \(w=([12])\) \[(\d+)\]", line.strip())
         if not match:
             continue
@@ -100,7 +100,7 @@ for size in sizes:
         main_title = titles[number - 1]["title"].split("#", 1)[0]
         if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
             continue
-        if not 1 <= len(keyword.split()) <= 3 or any(ch in keyword for ch in ":#[]()"):
+        if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
             continue
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title):
             continue
