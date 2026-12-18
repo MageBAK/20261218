@@ -24,23 +24,31 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each local numbered title in order, output one meaningful noun or proper name of 1 or 2 adjacent words. Skip titles without a topic.
-- Copy exact characters and casing from its own title only, and use its exact local number.
-- Prefer names, games, products, brands, shows and places over verbs, adverbs or greetings.
-- Keep adjacent version numbers in names; every keyword must contain letters.
-- Ignore hashtag suffixes, trailing source credits and leading articles outside names.
-- w=2 for proper names, brands, games, products, shows or places; w=1 for common nouns. Exclude terms promoting dangerous or age-restricted activities.
-- Start each output line with a dash and a keyword copied from the title, never with a weight or a number.
-- Use only (w=1) or (w=2), then end with the matching title number in square brackets.
-Output only keyword lines in the format shown by the examples.
+SYSTEM = """Task: Extract one meaningful word from each numbered title in order. Skip titles without a topic.
+
+Rules:
+- Copy one exact word from its own title.
+- Preserve original spelling and letter casing.
+- The keyword must contain letters.
+- Never output spaces, hyphens or whole phrases.
+- Prefer nouns, names, games, products, brands,
+  shows and places over pronouns or verbs.
+- Ignore hashtags, source credits and emojis.
+- Use (w=1) for common nouns.
+- Use (w=2) for proper names.
+- End with the matching title number in brackets.
+- Exclude terms promoting dangerous or age-restricted activities.
+- Output only keyword lines.
+
 Example input:
 1. Weekend desk setup
-2. Sherlock Stops The Rival | Sherlock S2.E1
-3. Testing the PlayStation 5 On a Plane?
+2. Sherlock Stops The Rival
+3. Rider Films Bus Stop Near Mall
+
 Example output:
-- desk setup (w=1) [1]
+- desk (w=1) [1]
 - Sherlock (w=2) [2]
-- PlayStation 5 (w=2) [3]
+- Mall (w=1) [3]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
