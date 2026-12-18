@@ -23,14 +23,14 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
-          key: qwen35-9b-q8-text-46af257
+          key: qwen35-4b-q4km-text-e87f176
       - name: Prepare model file
         run: |
           mkdir -p ~/.cache/youtube-model
-          model=~/.cache/youtube-model/Qwen3.5-9B-Q8_0.gguf
+          model=~/.cache/youtube-model/Qwen3.5-4B-Q4_K_M.gguf
           if [ ! -s "$model" ]; then
             echo "[Model] Cache miss - downloading"
-            curl --silent --show-error --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/46af257bdeb3425e13cf8b701602e9b5173d4641/Qwen3.5-9B-Q8_0.gguf
+            curl --silent --show-error --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf
             mv "$model.tmp" "$model"
             echo "[Model] Download complete"
           else
@@ -45,14 +45,14 @@ jobs:
           echo '[Docker] Preparing runtime image'
           docker pull --quiet ghcr.io/ggml-org/llama.cpp:server
           echo '[Docker] Image ready'
-          docker run --pull=never -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-9B-Q8_0.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja >/dev/null
+          docker run --pull=never -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-4B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja >/dev/null
           echo '[AI] Waiting for server'
           trap 'docker rm -f qwen-trends >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 120); do
             if curl -fs http://127.0.0.1:8080/health >/dev/null; then
-              echo '[AI] Server ready - starting text-only curiosity extraction'
+              echo '[AI] Server ready - starting Shorts title, script and image prompt generation'
               python3 -u main.py
-              echo '[AI] Curiosity analysis complete'
+              echo '[AI] Shorts text generation complete'
               exit 0
             fi
             sleep 2
@@ -60,11 +60,49 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs qwen-trends
           exit 1
+      - name: Generate one representative image per video
+        env:
+          HF_HOME: ${{ runner.temp }}/shorts-hf
+          OMP_NUM_THREADS: '4'
+        run: |
+          if [ ! -s image_prompts.jsonl ]; then
+            echo "::warning::No image prompts available"
+            exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/shorts-image-env"
+          source "$RUNNER_TEMP/shorts-image-env/bin/activate"
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet diffusers==0.35.2 transformers==4.56.2 accelerate==1.10.1 safetensors pillow
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          import torch
+          from diffusers import AutoPipelineForText2Image
+          torch.set_num_threads(4)
+          pipe = AutoPipelineForText2Image.from_pretrained("stabilityai/sd-turbo", torch_dtype=torch.float32, use_safetensors=True)
+          pipe.to("cpu")
+          folder = Path("generated_images")
+          folder.mkdir(exist_ok=True)
+          for line in Path("image_prompts.jsonl").read_text(encoding="utf-8").splitlines():
+              item = json.loads(line)
+              video_id = item["video_id"]
+              if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+                  print("::warning::Invalid video ID; skipping image")
+                  continue
+              prompt = "Stylized fictional illustration, non-graphic, symbolic scene, " + item["prompt"]
+              result = pipe(prompt=prompt, height=512, width=288, num_inference_steps=2, guidance_scale=0.0, generator=torch.Generator(device="cpu").manual_seed(42))
+              if result.nsfw_content_detected and any(result.nsfw_content_detected):
+                  print("::warning::Image safety check flagged output; skipping")
+                  continue
+              result.images[0].save(folder / (video_id + ".png"))
+              print(f"[Image] Saved {video_id}.png", flush=True)
+          PY
       - name: Remove obsolete model caches
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          KEEP_CACHE: qwen35-9b-q8-text-46af257
+          KEEP_CACHE: qwen35-4b-q4km-text-e87f176
         run: |
           set -euo pipefail
           ids=$(gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" --jq '.actions_caches[] | select(.key | startswith("qwen35-")) | select(.key != env.KEEP_CACHE) | .id')
@@ -83,8 +121,10 @@ jobs:
           path: |
             titles.json
             summary.txt
+            image_prompts.jsonl
+            generated_images/
           if-no-files-found: ignore
           retention-days: 30
       - name: Remove temporary analysis files
         if: always()
-        run: rm -f -- titles.json summary.txt
+        run: rm -rf -- titles.json summary.txt image_prompts.jsonl generated_images/
