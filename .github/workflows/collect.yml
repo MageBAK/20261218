@@ -1,6 +1,12 @@
 name: YouTube Collect
 on:
   workflow_dispatch:
+    inputs:
+      category_id:
+        description: Category ID to test
+        default: '1'
+        required: true
+        type: string
 permissions:
   contents: read
   actions: write
@@ -39,7 +45,8 @@ jobs:
       - name: Collect and analyze curiosity category by category
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          ROTATION_MODE: 'full'
+          ROTATION_MODE: 'single'
+          CATEGORY_ID: ${{ inputs.category_id || '1' }}
           ANALYZE_INLINE: '1'
         run: |
           echo '[Docker] Preparing runtime image'
@@ -70,7 +77,7 @@ jobs:
         with:
           path: ~/.cache/z-image/models
           key: z-image-weights-q4km-v1-${{ runner.os }}-${{ runner.arch }}
-      - name: Generate one photorealistic thumbnail per video
+      - name: Generate one image per English subtitle block
         env:
           OMP_NUM_THREADS: '4'
         run: |
@@ -109,11 +116,15 @@ jobs:
           download https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf "$root/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
           download https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors "$root/models/ae.safetensors"
           export Z_IMAGE_MODELS="$root/models"
+          python3 -m venv "$RUNNER_TEMP/subtitle-env"
+          source "$RUNNER_TEMP/subtitle-env/bin/activate"
+          pip install --quiet Pillow
           python3 - <<'PY'
           import json
           import os
           import re
           import subprocess
+          from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
           models = Path(os.environ["Z_IMAGE_MODELS"])
           folder = Path("generated_images")
@@ -125,11 +136,24 @@ jobs:
                   print("::warning::Invalid video ID; skipping image")
                   continue
               prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
-              output = folder / (video_id + ".png")
+              index = int(item["index"])
+              output = folder / f"{video_id}_{index:03d}.png"
               subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
               if not output.is_file() or output.stat().st_size == 0:
                   raise RuntimeError("Missing generated image: " + video_id)
-              print(f"[Image] Saved {video_id}.png", flush=True)
+              image = Image.open(output).convert("RGB").resize((1080, 1920), Image.Resampling.LANCZOS)
+              draw = ImageDraw.Draw(image)
+              caption = item["subtitle"]
+              size = 76
+              while True:
+                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+                  if draw.textlength(caption, font=font) <= 730 or size <= 24:
+                      break
+                  size -= 2
+              draw.text((470, int(1920 * 0.66)), caption, font=font, anchor="mm", fill="#F5F5F0", stroke_width=3, stroke_fill="#161616")
+              final = output.with_name(output.stem + "_caption.png")
+              image.save(final)
+              print(f"[Image] Saved {output.name} and {final.name}", flush=True)
           PY
       - name: Remove obsolete model caches
         env:
