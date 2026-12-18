@@ -25,7 +25,7 @@ def generate(system, user):
         "chat_template_kwargs": {"enable_thinking": False},
         "temperature": 0.15,
         "repeat_penalty": 1.08,
-        "max_tokens": 2048,
+        "max_tokens": 4096,
         "stream": False
     }
     request = Request("http://127.0.0.1:8080/v1/chat/completions",
@@ -35,8 +35,13 @@ def generate(system, user):
         result = json.load(response)
     choice = result["choices"][0]
     output = (choice["message"]["content"] or "").strip()
-    if not output or choice.get("finish_reason") == "length":
-        raise SystemExit("Model output empty or truncated")
+    reason = choice.get("finish_reason")
+    usage = result.get("usage", {})
+    print(f"Model finish_reason={reason}; usage={json.dumps(usage)}; output_chars={len(output)}", flush=True)
+    if not output:
+        raise SystemExit("Model output empty")
+    if reason == "length":
+        print("::warning::Model output truncated; partial summary follows", flush=True)
     return output
 
 def log_group(name, content):
@@ -49,13 +54,14 @@ def log_group(name, content):
     print("::" + token + "::", flush=True)
     print("::endgroup::", flush=True)
 
-print(f"Total titles: {len(titles)}; batch size: 10", flush=True)
-for start in range(0, len(titles), 10):
-    end = min(start + 10, len(titles))
+BATCH_SIZE = 5
+print(f"Total titles: {len(titles)}; batch size: {BATCH_SIZE}", flush=True)
+for start in range(0, len(titles), BATCH_SIZE):
+    end = min(start + BATCH_SIZE, len(titles))
     raw = "<raw_items>\n" + "\n".join(
         f"{i + 1}. {json.dumps(titles[i], ensure_ascii=False)}" for i in range(start, end)
     ) + "\n</raw_items>"
-    label = f"Batch {start // 10 + 1} ({start + 1}-{end})"
+    label = f"Batch {start // BATCH_SIZE + 1} ({start + 1}-{end})"
     log_group(label + " | Raw items", raw)
     summary = generate(SYSTEM, raw)
     log_group(label + " | English summary", summary)
