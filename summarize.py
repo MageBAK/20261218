@@ -81,3 +81,5 @@ for number, item in enumerate(titles, 1):
     content.append({"type": "text", "text": raw + "\n\nIdentify the strongest curiosity hook."})
     result = generate(SYSTEM, content, max_tokens=512)
     log_group(f"Curiosity analysis {number}", result)
+    with Path("summary.txt").open("a", encoding="utf-8") as handle:
+        handle.write(f"{item.get('video_id')}: {result}\n")
