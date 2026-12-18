@@ -25,15 +25,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Extract the main curiosity hook of a video. Start from the title and description. A thumbnail is promotional artwork, not proof of events. Use it only when it clarifies the main topic. Ignore ads, incidental objects and appearance. Never invent facts or sensationalize harm.
-
-Answer in English:
-Subject: main topic
-Key detail: the main event, claim or contrast
-Viewer question: what remains unknown about that event, claim or contrast
-Curiosity point: a brief phrase expressing that same hook
-
-If no specific hook is supported, write Unknown. Do not copy these instructions.
+SYSTEM = """You identify why a video might interest a viewer. Use the title, description and thumbnail together. Focus on the main event or unusual idea, not incidental visual details. Ignore advertising. Do not invent facts or sensationalize harm. Answer with one short English phrase describing the strongest curiosity hook. If there is not enough evidence, answer Unknown.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -73,8 +65,6 @@ def log_group(name, content):
     print("::endgroup::", flush=True)
 
 print(f"[AI] {len(titles)} videos | One video per call", flush=True)
-accepted = 0
-labels = ("Subject:", "Key detail:", "Viewer question:", "Curiosity point:")
 for number, item in enumerate(titles, 1):
     metadata = {key: item.get(key) for key in ("title", "description")}
     metadata["description"] = (metadata["description"] or "")[:1600]
@@ -88,13 +78,6 @@ for number, item in enumerate(titles, 1):
         print("[AI] Thumbnail attached", flush=True)
     else:
         print("::warning::Thumbnail unavailable; text-only analysis", flush=True)
-    content.append({"type": "text", "text": raw + "\n\nWhat is the main reason to watch this video?"})
+    content.append({"type": "text", "text": raw + "\n\nIdentify the strongest curiosity hook."})
     result = generate(SYSTEM, content, max_tokens=512)
     log_group(f"Curiosity analysis {number}", result)
-    lines = result.splitlines()
-    if len(lines) == len(labels) and all(line.startswith(label) and line[len(label):].strip() for line, label in zip(lines, labels)):
-        accepted += 1
-    else:
-        print("[AI] Rejected: invalid analysis format", flush=True)
-print(f"[AI] Format coverage: {accepted}/{len(titles)}", flush=True)
-print("[AI] Four-criterion quality requires separate evaluation", flush=True)
