@@ -6,28 +6,27 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Read each numbered title completely. Select up to two distinct proper names (1 or 2 adjacent words each). If fewer than two exist, fill remaining slots with meaningful common noun phrases.
-- If two proper names appear, output BOTH separately, from left to right, even without quotation marks.
-- Extract names, places, groups, shows, songs, brands, nouns and noun phrases only.
-- Never extract greetings, filler, pronouns, determiners, prepositions or standalone verbs.
-- Copy exact contiguous spelling, capitalization and endings. Omit possessive suffixes.
-- Ignore quotes, release tags, hashtag suffixes, emojis, social handles and episode codes.
-- Skip chatter with no topic; never invent a keyword.
-- w=2 for proper names, places, groups, shows, songs or brands; w=1 for common nouns regardless of capitalization.
+SYSTEM = """Task: For each local numbered title (1 to 5), extract 1 or 2 exact contiguous nouns or proper names (1 or 2 adjacent words each).
+- Read the whole title. Prefer two distinct proper names, then meaningful common noun phrases.
+- Copy exact spelling, capitalization and endings. Never copy a full title or leading line number.
+- Ignore quotes, emojis, hashtags, social handles, release tags, LIVE, Official and filler.
+- Never output bare numbers, pronouns, standalone verbs or duplicate keywords for an item.
+- Skip chatter without a topic.
+- w=2 for proper names, games, brands, people, places, shows or songs; w=1 for common nouns regardless of capitalization.
 - Exclude terms promoting dangerous or age-restricted activities.
-- Copy the actual source number, including numbers greater than 3.
-- Output only: - exact substring (w=N) [exact source number]
+- Use the local input number [1] to [5], not any global number.
+- Output only: - exact substring (w=N) [local number]
 Example input:
-4. Yes, South Korea is in Squid Game
-5. She saved her cat’s last toy
-6. NewJeans "Super Shy" M/V
+1. Yes, South Korea is in Squid Game
+2. LIVE | VALORANT Ranked With Shroud #fps
+3. She saved her cat’s last toy
 Example output:
-- South Korea (w=2) [4]
-- Squid Game (w=2) [4]
-- cat (w=1) [5]
-- last toy (w=1) [5]
-- NewJeans (w=2) [6]
-- Super Shy (w=2) [6]
+- South Korea (w=2) [1]
+- Squid Game (w=2) [1]
+- VALORANT (w=2) [2]
+- Shroud (w=2) [2]
+- cat (w=1) [3]
+- last toy (w=1) [3]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -51,7 +50,7 @@ def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=409
     usage = result.get("usage", {})
     print(f"[AI] Finish reason: {reason} | Input tokens: {usage.get('prompt_tokens', '?')} | Output tokens: {usage.get('completion_tokens', '?')} | Total tokens: {usage.get('total_tokens', '?')} | Output characters: {len(output)}", flush=True)
     if not output:
-        raise SystemExit("Model output empty")
+        print("[AI] No keywords returned for this batch", flush=True)
     if reason == "length":
         print("::warning::Model output truncated; partial keywords follow", flush=True)
     return output
@@ -68,12 +67,20 @@ def log_group(name, content):
 
 import re
 
-print(f"[AI] {len(titles)} titles | Batches of 3", flush=True)
+sizes = [5] * (len(titles) // 5)
+remainder = len(titles) % 5
+if remainder in (1, 2) and sizes:
+    sizes.pop()
+    sizes.extend([3, 2 + remainder])
+elif remainder:
+    sizes.append(remainder)
+print(f"[AI] {len(titles)} titles | Batch sizes: {sizes} | Local numbering", flush=True)
 groups = {}
-for start in range(0, len(titles), 3):
-    batch = titles[start:start + 3]
+start = 0
+for size in sizes:
+    batch = titles[start:start + size]
     raw = "<raw_titles>\n" + "\n".join(
-        f"{start + i + 1}. {item['title']}" for i, item in enumerate(batch)
+        f"{i + 1}. {item['title']}" for i, item in enumerate(batch)
     ) + "\n</raw_titles>"
     log_group(f"Raw titles {start + 1}-{start + len(batch)}", raw)
     result = generate(SYSTEM, raw, max_tokens=512)
@@ -83,10 +90,13 @@ for start in range(0, len(titles), 3):
         if not match:
             continue
         keyword, weight, number = match.groups()
-        number = int(number)
-        if not start < number <= start + len(batch):
+        local = int(number)
+        if not 1 <= local <= len(batch):
             continue
+        number = start + local
         main_title = titles[number - 1]["title"].split("#", 1)[0]
+        if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
+            continue
         if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
             continue
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title, re.IGNORECASE):
@@ -95,5 +105,8 @@ for start in range(0, len(titles), 3):
         if len(group) < 2 and not any(k.casefold() == keyword.casefold() for k, _ in group):
             group.append((keyword, int(weight)))
 
+    start += size
+
+print(f"[AI] Validated title coverage: {len(groups)}/{len(titles)}", flush=True)
 validated = "\n".join(f"- {keyword} (w={weight}) [{number}]" for number, group in sorted(groups.items()) for keyword, weight in group)
 log_group("Validated English keyword summary", validated or "No valid keywords")
