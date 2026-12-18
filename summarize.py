@@ -68,14 +68,10 @@ def log_group(name, content):
     print("::" + token + "::", flush=True)
     print("::endgroup::", flush=True)
 
-BATCH_SIZE = 5
-print(f"Total titles: {len(titles)}; batch size: {BATCH_SIZE}", flush=True)
-for start in range(0, len(titles), BATCH_SIZE):
-    end = min(start + BATCH_SIZE, len(titles))
-    raw = "<raw_titles>\n" + "\n".join(
-        f"{i + 1}. {titles[i]['title']}" for i in range(start, end)
-    ) + "\n</raw_titles>"
-    label = f"Batch {start // BATCH_SIZE + 1} ({start + 1}-{end})"
-    log_group(label + " | Raw titles", raw)
-    summary = generate(SYSTEM, raw)
-    log_group(label + " | English keywords", summary)
+print(f"Total titles: {len(titles)}; single batch", flush=True)
+raw = "<raw_titles>\n" + "\n".join(
+    f"{i + 1}. {item['title']}" for i, item in enumerate(titles)
+) + "\n</raw_titles>"
+log_group("All titles | Raw titles", raw)
+keywords = generate(SYSTEM, raw)
+log_group("All titles | English keywords", keywords)
