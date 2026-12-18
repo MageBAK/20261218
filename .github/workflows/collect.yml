@@ -1,17 +1,6 @@
 name: YouTube Collect
 on:
   workflow_dispatch:
-    inputs:
-      cache_only:
-        description: Prepare caches without generating images
-        type: boolean
-        default: false
-        required: true
-      category_id:
-        description: Category ID to test
-        default: '1'
-        required: true
-        type: string
 permissions:
   contents: read
   actions: write
@@ -22,7 +11,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Configure Git default branch
         run: git config --global init.defaultBranch main
@@ -102,13 +91,11 @@ jobs:
           timeout 30s "$root/runtime/sd-cli" --help > "$RUNNER_TEMP/sd-cli-startup.log" 2>&1
           echo "[Image runtime] Startup check completed; no image generated"
       - name: Restore model cache
-        if: inputs.cache_only == false
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
           key: gemma4-e2b-q4km-text-v1
       - name: Prepare model file
-        if: inputs.cache_only == false
         run: |
           mkdir -p ~/.cache/youtube-model
           model=~/.cache/youtube-model/gemma-4-E2B-it-Q4_K_M.gguf
@@ -120,12 +107,17 @@ jobs:
           else
             echo "[Model] Using cached file"
           fi
+      - name: Restore automatic category rotation
+        uses: actions/cache/restore@v5
+        with:
+          path: state.json
+          key: rotation-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            rotation-state-
       - name: Collect and analyze curiosity category by category
-        if: inputs.cache_only == false
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          ROTATION_MODE: 'single'
-          CATEGORY_ID: ${{ inputs.category_id || '1' }}
+          ROTATION_MODE: 'next'
           ANALYZE_INLINE: '1'
         run: |
           echo '[Docker] Preparing runtime image'
@@ -146,8 +138,13 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs gemma-trends
           exit 1
+      - name: Save automatic category rotation
+        if: hashFiles('state.json') != ''
+        uses: actions/cache/save@v5
+        with:
+          path: state.json
+          key: rotation-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Generate photorealistic thumbnail and subtitle scenes
-        if: inputs.cache_only == false
         env:
           OMP_NUM_THREADS: '4'
         run: |
@@ -224,7 +221,6 @@ jobs:
               raise SystemExit("All image generations failed")
           PY
       - name: Remove obsolete model caches
-        if: inputs.cache_only == false
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -240,7 +236,7 @@ jobs:
             fi
           done
       - name: Preserve analysis files
-        if: always() && inputs.cache_only == false
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: analysis-results-${{ github.run_id }}-${{ github.run_attempt }}
