@@ -60,6 +60,16 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs gemma-trends
           exit 1
+      - name: Restore image runtime cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/z-image/runtime
+          key: z-image-runtime-v1-${{ runner.os }}-${{ runner.arch }}
+      - name: Restore image weights cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/z-image/models
+          key: z-image-weights-q4km-v1-${{ runner.os }}-${{ runner.arch }}
       - name: Generate one photorealistic thumbnail per video
         env:
           OMP_NUM_THREADS: '4'
@@ -69,15 +79,29 @@ jobs:
             echo "::warning::No image prompts available"
             exit 0
           fi
-          root="$RUNNER_TEMP/z-image"
-          mkdir -p "$root/models"
-          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$root/src"
-          git -C "$root/src" rev-parse HEAD
-          cmake -S "$root/src" -B "$root/build" -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$root/build" --config Release -j 4
-          export SD_CLI="$(find "$root/build" -type f -name sd-cli -executable -print -quit)"
-          test -n "$SD_CLI"
+          root="$HOME/.cache/z-image"
+          mkdir -p "$root/models" "$root/runtime"
+          if [ ! -x "$root/runtime/sd-cli" ]; then
+            build="$RUNNER_TEMP/z-image-build"
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$build/src"
+            git -C "$build/src" rev-parse HEAD | tee "$root/runtime/source-revision"
+            cmake -S "$build/src" -B "$build/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+            cmake --build "$build/build" --config Release -j 4
+            cli="$(find "$build/build" -type f -name sd-cli -executable -print -quit)"
+            test -n "$cli"
+            install -m 755 "$cli" "$root/runtime/sd-cli"
+            find "$build/build" -type f -name '*.so*' -exec cp -L {} "$root/runtime/" \;
+          else
+            echo "[Image runtime] Cache hit - skipping build"
+          fi
+          export SD_CLI="$root/runtime/sd-cli"
+          export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
+          "$SD_CLI" --help > "$RUNNER_TEMP/sd-cli-help.txt" 2>&1
           download() {
+            if [ -s "$2" ]; then
+              echo "[Image model] Cache hit - $(basename "$2")"
+              return
+            fi
             curl --fail --silent --show-error --location --retry 3 -o "$2.tmp" "$1"
             mv "$2.tmp" "$2"
           }
