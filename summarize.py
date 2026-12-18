@@ -27,10 +27,10 @@ if not titles:
 SYSTEM = """Task: For each numbered title in <raw_titles>, write one line starting with "- " and containing one full alphabetic word copied from the first 5 words of that title line. Skip titles without a suitable word.
 
 Rules (apply silently, do not print):
-- Output at most one keyword line per input title, with each bracket number used only once.
+- Write at most one keyword line per title, in the same order.
 - Look inside the first 5 space-separated words of that title line, excluding the local number, and copy one full word with exact spelling and letter case (keep the whole word intact).
 - Choose a concrete noun, proper name, game, product, brand, show or place.
-- Start every line with "- " followed by that word from the same title line; keep each line independent from neighboring lines.
+- Start every line with "- " followed immediately by that word from the same title line; keep each line independent from neighboring lines.
 - Ignore hashtags, slash tokens, source credits and emojis.
 - Weight tag is ONLY (w=1) for a common noun or (w=2) for a proper name, brand, game, product, show or place.
 - End each line with its matching title number: [1], [2], or [3].
@@ -87,7 +87,7 @@ def log_group(name, content):
 import re
 
 category = str(titles[0].get("requested_category", ""))
-batch_limit = 2 if category in ("20", "22") else 3
+batch_limit = 2 if category == "22" else 3
 sizes = [batch_limit] * (len(titles) // batch_limit)
 remainder = len(titles) % batch_limit
 if batch_limit == 3 and remainder == 1 and sizes:
