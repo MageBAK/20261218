@@ -144,7 +144,7 @@ jobs:
         with:
           path: state.json
           key: rotation-state-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Generate photorealistic thumbnail and subtitle scenes
+      - name: Generate photorealistic thumbnail and styled subtitle scenes
         env:
           OMP_NUM_THREADS: '4'
         run: |
@@ -160,66 +160,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/subtitle-env"
           source "$RUNNER_TEMP/subtitle-env/bin/activate"
           pip install --quiet Pillow
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-          from PIL import Image, ImageDraw, ImageFont
-          from pathlib import Path
-          models = Path(os.environ["Z_IMAGE_MODELS"])
-          folder = Path("generated_images")
-          folder.mkdir(exist_ok=True)
-          succeeded = failed = 0
-          for line in Path("image_prompts.jsonl").read_text(encoding="utf-8").splitlines():
-              output = None
-              try:
-                  item = json.loads(line)
-                  video_id = item["video_id"]
-                  if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
-                      raise ValueError("Invalid video ID")
-                  prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
-                  index = int(item["index"])
-                  output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
-                  subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text, lettering", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
-                  if not output.is_file() or output.stat().st_size == 0:
-                      raise RuntimeError("Missing generated image: " + video_id)
-                  image = Image.open(output).convert("RGB").resize((1080, 1920), Image.Resampling.LANCZOS)
-                  draw = ImageDraw.Draw(image)
-                  caption = item["subtitle"].upper() if index == 0 else item["subtitle"]
-                  font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if index == 0 else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-                  size = 110 if index == 0 else 76
-                  while True:
-                      font = ImageFont.truetype(font_path, size)
-                      if draw.textlength(caption, font=font) <= 820 or size <= 24:
-                          break
-                      size -= 2
-                  y = int(1920 * (0.22 if index == 0 else 0.66))
-                  draw.text((540, y), caption, font=font, anchor="mm", fill="#F5F5F0", stroke_width=4 if index == 0 else 3, stroke_fill="#161616")
-                  if index == 0:
-                      image.save(output)
-                      succeeded += 1
-                      print(f"[Thumbnail] Saved {output.name}", flush=True)
-                      continue
-                  final = output.with_name(output.stem + "_caption.png")
-                  image.save(final)
-                  print(f"[Image] Saved {output.name} and {final.name}", flush=True)
-                  succeeded += 1
-              except Exception as exc:
-                  failed += 1
-                  if output is not None:
-                      for partial in (output, output.with_name(output.stem + "_caption.png")):
-                          try:
-                              partial.unlink(missing_ok=True)
-                          except OSError:
-                              pass
-                  detail = str(exc).replace("\n", " ").replace("\r", " ")[:200]
-                  print(f"::warning::Image failed ({type(exc).__name__}): {detail}", flush=True)
-                  continue
-          print(f"[Images] Saved: {succeeded} | Failed: {failed}", flush=True)
-          if failed and not succeeded:
-              raise SystemExit("All image generations failed")
-          PY
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          python3 -u render_design.py
       - name: Remove obsolete model caches
         env:
           GH_TOKEN: ${{ github.token }}
@@ -245,6 +190,7 @@ jobs:
             summary.txt
             image_prompts.jsonl
             generated_images/
+            generated_videos/
           if-no-files-found: ignore
           retention-days: 30
       - name: Remove temporary analysis files
