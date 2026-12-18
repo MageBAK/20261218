@@ -24,11 +24,10 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Extract 1 contiguous topic phrase (1 to 4 adjacent words) from the first 7 words of the main title, keeping exact spelling, original word form, word order, and letter case.
-- Ignore format tails, source credits, episode labels, hashtags, emojis, clickbait hype, and tutorial or listicle framing.
-- Keep core nouns, proper names, compound nouns, pre-nominal adjective or participle modifiers, attached negation, and short condition or comparison phrases.
-- Skip grammatical glue, predicate emotion or evaluation adjectives, and first/second-person framing clauses.
-- Label w=2 for a proper name, brand, product, game, show, bill, or place, and w=1 for a common topic phrase.
+SYSTEM = """Ignore grammatical filler, predicate adjectives, first/second-person framing, format tails, source credits, episode labels, hashtags, emojis, clickbait hype, and tutorial or listicle framing when identifying the topic.
+Choose a core noun phrase or proper name, keeping meaningful modifiers, compounds, attached negation and short conditions. Prefer the opening words; otherwise scan the rest of the main title.
+Copy one unbroken phrase of 1 to 4 adjacent words verbatim from the original title. Never delete internal words, join separated words, or change spelling, word form, order or case.
+Label w=2 for a proper name, brand, product, game, show, bill or place, and w=1 for a common topic phrase.
 Skip unsuitable titles and terms promoting dangerous or age-restricted activities. Output at most one line.
 
 Example input: 1. Budget laptop under $500
@@ -95,13 +94,11 @@ for size in sizes:
             continue
         number = start + local
         main_title = titles[number - 1]["title"].split("#", 1)[0]
-        words = list(re.finditer(r"\S+", main_title))[:7]
-        prefix = main_title[:words[-1].end()] if words else ""
         if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
             continue
         if not 1 <= len(keyword.split()) <= 4 or any(ch in keyword for ch in ":#[]()"):
             continue
-        if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", prefix):
+        if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title):
             continue
         group = groups.setdefault(number, [])
         if len(group) < 1 and not any(k.casefold() == keyword.casefold() for k, _ in group):
