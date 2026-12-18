@@ -26,7 +26,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Explain the specific appeal of the video, not its title or name. Use the title, description and image as evidence. Identify the concrete appeal of the main event; mention a surprising contrast or unresolved situation only when supported by the evidence. Write one short English phrase in your own words. If the evidence is insufficient, say Unknown. Do not invent facts."""
+SYSTEM = """Explain the specific appeal of the video, not its title or name. Use the title as the primary evidence, preserving its main subject and event; use relevant description and clearly visible image details to clarify them. Identify the concrete appeal of the main event; mention a surprising contrast or unresolved situation only when supported by the evidence. Write one short English phrase in your own words. If the evidence is insufficient, say Unknown. Do not invent facts."""
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
