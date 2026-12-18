@@ -6,20 +6,17 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Read each local numbered title independently in order. For each real topic, copy one meaningful noun phrase or proper name of 1 or 2 adjacent words.
-- Copy exact characters and letter case from that title.
-- Prefer names, shows, products, brands and places over verbs.
-- Match each output to its own input number. Continue through the last title.
-- Include adjacent version numbers in names. Every keyword must contain letters.
-- Skip leading news labels, articles outside names, trailing source credits and episode codes. Stop at the first hash symbol.
-- Skip chatter without a topic.
-- w=2 for proper names, people, organizations, named works or brands; w=1 for common nouns or events.
-- Exclude terms promoting dangerous or age-restricted activities.
-- Output only: - exact keyword (w=N) [local number]
+SYSTEM = """Task: For each local numbered title in order, output one meaningful noun or proper name of 1 or 2 adjacent words. Skip titles without a topic.
+- Copy exact characters and casing from its own title only, and use its exact local number.
+- Prefer names, games, products, brands, shows and places over verbs, adverbs or greetings.
+- Keep adjacent version numbers in names; every keyword must contain letters.
+- Ignore hashtag suffixes, trailing source credits and leading articles outside names.
+- w=2 for proper names, brands, games, products, shows or places; w=1 for common nouns. Exclude terms promoting dangerous or age-restricted activities.
+Output only: - exact keyword (w=N) [local number]
 Example input:
 1. Weekend desk setup
-2. Sherlock Stops The Rival | Sherlock S2.E1 | #Clips
-3. Testing the PlayStation 5
+2. Sherlock Stops The Rival | Sherlock S2.E1
+3. Testing the PlayStation 5 On a Plane?
 Example output:
 - desk setup (w=1) [1]
 - Sherlock (w=2) [2]
