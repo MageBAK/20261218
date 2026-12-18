@@ -6,28 +6,38 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Extract 1 or 2 keywords per numbered title, each 1 to 3 words. Never output a sentence or full title.
-- Ignore everything from the first hashtag onward, emojis, dates, BREAKING, LIVE, Full Episode, Full Broadcast and format words.
-- Skip pure chatter. Prefer specific subjects, preserving original spelling.
-- w=2 for specific person, group, bill, company, place or named event; w=1 for general topic.
-- Use only words in the corresponding main title. No invented terms.
+SYSTEM = """Task: Extract 2 to 3 short keywords (1 to 3 words each) per valid numbered title. Include the subject and the main event or object. Never copy a full title.
+- Ignore emojis, hashtag suffixes, social handles, dates, broadcast labels and filler such as Full Vid.
+- Copy the exact source number for every keyword, including numbers greater than 3.
+- Use exact words from that title, preserving spelling and capitalization.
+- w=2 for a named brand, company, person or product; w=1 for role, object or event.
 - Exclude terms promoting dangerous or age-restricted activities.
-- Output only lines: - keyword (w=N) [item number]
-- Use actual input numbers, one number per line.
-Example:
-1. Senate passes AI bill LIVE
-Output:
-- Senate (w=2) [1]
-- AI bill (w=1) [1]
+- Output only: - keyword (w=N) [exact source number]
+Example input:
+4. Chef Spots Dog Inside Bakery IG/demo
+5. Pixel update is FAST
+6. Watch Link
+Example output:
+- Chef (w=1) [4]
+- Dog (w=1) [4]
+- Bakery (w=1) [4]
+- Pixel (w=2) [5]
+- update (w=1) [5]
 """
 
-TITLE_SYSTEM = """Task: Write exactly 3 distinct English YouTube Shorts title candidates, each under 55 characters, about the supplied single topic.
+TITLE_SYSTEM = """Task: Write exactly 3 distinct English YouTube Shorts titles, each under 55 characters, with no ending period.
 - Start lines with 1. , 2. , 3. respectively.
-- Start each title with a different word.
-- No parentheses, brackets, weights, source numbers, hashtags or emojis.
-- Use supplied keywords as the only factual content. Neutral connective words are allowed, but never invent actions, events, claims or relationships.
-- Preserve names and spelling. Avoid promoting dangerous or age-restricted activities.
+- Include every supplied keyword in each title, preserving spelling.
+- Start each title with a different word, not a singular/plural variant.
+- Use neutral connecting words only. Do not invent actions, causes, crimes, locations, outcomes or other facts.
+- No parentheses, brackets, weights, hashtags or emojis.
+- Avoid promoting dangerous or age-restricted activities.
 - Output only the three numbered lines.
+Example keywords: Chef, Dog, Bakery
+Example output:
+1. Chef, Dog and Bakery
+2. Dog and Chef: A Bakery Moment
+3. Bakery Moment with a Chef and Dog
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -92,12 +102,12 @@ for start in range(0, len(titles), 3):
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title, re.IGNORECASE):
             continue
         group = groups.setdefault(number, [])
-        if len(group) < 2 and not any(k.casefold() == keyword.casefold() for k, _ in group):
+        if len(group) < 3 and not any(k.casefold() == keyword.casefold() for k, _ in group):
             group.append((keyword, int(weight)))
 
-eligible = [(n, g) for n, g in groups.items() if any(w == 2 for _, w in g)]
+eligible = [(n, g) for n, g in groups.items() if len(g) >= 2]
 if not eligible:
-    print("::warning::No valid specific topic for title generation")
+    print("::warning::No topic with at least two validated keywords; title generation skipped")
 else:
     number, group = max(eligible, key=lambda pair: (len(pair[1]), sum(w for _, w in pair[1]), -pair[0]))
     clean = ", ".join(k for k, _ in group)
