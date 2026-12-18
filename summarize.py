@@ -74,7 +74,7 @@ for number, item in enumerate(titles, 1):
     raw = "Title: " + (metadata["title"] or "") + "\nDescription: " + metadata["description"]
     log_group(f"Video input {number}", raw)
     image_path = Path("thumbnails") / (str(item.get("video_id", "")) + ".jpg")
-    content = [{"type": "text", "text": raw + "\n\nWhat specific thing would the viewer want to discover?"}]
+    content = [{"type": "text", "text": "<video_data>\n" + raw + "\n</video_data>\n\n<task>What specific thing would the viewer want to discover?</task>"}]
     if item.get("thumbnail_downloaded") and image_path.is_file():
         image = base64.b64encode(image_path.read_bytes()).decode("ascii")
         content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}})
