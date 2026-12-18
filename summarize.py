@@ -24,18 +24,15 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Extract one meaningful word from each numbered title in order. Skip titles without a topic.
+SYSTEM = """Task: For each numbered title in order, output one meaningful word copied exactly from that title. Skip titles without a topic.
 
 Rules:
-- Copy one exact word from its own title.
-- Preserve original spelling and letter casing.
-- The keyword must contain letters.
-- Never output spaces, hyphens or whole phrases.
-- Prefer nouns, names, games, products, brands,
-  shows and places over pronouns or verbs.
+- Start each output line with a dash, a space and a word containing letters.
+- Preserve original spelling and casing. Never borrow from another title.
+- No spaces, hyphens, trailing periods, phrases or full sentences in the keyword.
+- Prefer nouns, names, games, products, brands, shows and places over pronouns or verbs.
 - Ignore hashtags, source credits and emojis.
-- Use (w=1) for common nouns.
-- Use (w=2) for proper names.
+- Use only (w=1) for common nouns or (w=2) for proper names.
 - End with the matching title number in brackets.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only keyword lines.
@@ -89,11 +86,10 @@ def log_group(name, content):
 
 import re
 
-sizes = [5] * (len(titles) // 5)
-remainder = len(titles) % 5
-if remainder in (1, 2) and sizes:
-    sizes.pop()
-    sizes.extend([3, 2 + remainder])
+sizes = [3] * (len(titles) // 3)
+remainder = len(titles) % 3
+if remainder == 1 and sizes:
+    sizes[-1:] = [2, 2]
 elif remainder:
     sizes.append(remainder)
 print(f"[AI] {len(titles)} titles | Batch sizes: {sizes} | Local numbering", flush=True)
