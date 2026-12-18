@@ -2,7 +2,7 @@ name: YouTube Collect
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: youtube-collect
   cancel-in-progress: false
@@ -64,43 +64,17 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs qwen-trends
           exit 1
-      - name: Preserve analysis thumbnails
+      - name: Preserve analysis files
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: analysis-thumbnails-${{ github.run_id }}-${{ github.run_attempt }}
-          path: thumbnails/
+          name: analysis-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            thumbnails/
+            titles.json
+            summary.txt
           if-no-files-found: ignore
           retention-days: 30
-      - name: Remove temporary thumbnails
+      - name: Remove temporary analysis files
         if: always()
-        run: rm -rf -- thumbnails/
-      - name: Save results and rotation state
-        if: success()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json titles.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update YouTube titles and rotation state"
-            for attempt in 1 2 3; do
-              git fetch origin main
-              if ! git rebase origin/main; then
-                git rebase --abort
-                echo '::error::Save conflict requires manual resolution'
-                exit 1
-              fi
-              if git push origin HEAD:main; then
-                break
-              fi
-              if [ "$attempt" = 3 ]; then
-                echo '::error::Push failed after three attempts'
-                exit 1
-              fi
-              echo '[Save] Push failed; refreshing remote and retrying'
-              sleep 2
-            done
-            echo '[Save] Results and next category saved'
-          else
-            echo '[Save] No changes'
-          fi
+        run: rm -rf -- thumbnails/ titles.json summary.txt
