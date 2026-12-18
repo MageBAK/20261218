@@ -61,6 +61,8 @@ def main():
     mode = os.environ.get("ROTATION_MODE", "full")
     if mode == "single":
         start = IDS.index(int(os.environ.get("CATEGORY_ID", "1")))
+    if mode == "next":
+        print(f"[Rotation] Automatically starting at category {IDS[start]}", flush=True)
     remaining = mode in ("full", "remaining")
     if mode == "full":
         start = 0
@@ -148,6 +150,9 @@ def main():
                     handle.write("found=true\n")
         print(f"[Rotation] Remaining categories complete | {len(collected)} videos | Next run ID: {IDS[0]}")
         return
+    if mode == "next":
+        next_category = IDS[(start + 1) % len(IDS)]
+        state.write_text(json.dumps({"next_id": next_category}) + "\n", encoding="utf-8")
     print(f"[Done] No results across all {len(IDS)} categories. Previous files retained.")
 
 if __name__ == "__main__":
