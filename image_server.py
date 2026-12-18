@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -14,11 +14,9 @@ class ImageServer:
     def __init__(self, models):
         self.models = Path(models)
         self.process = None
-        self.log = None
         self.url = "http://127.0.0.1:7861"
 
     def start(self):
-        self.log = tempfile.TemporaryFile(mode="w+b")
         args = [
             os.environ["SD_SERVER"], "--listen-ip", "127.0.0.1", "--listen-port", "7861",
             "--diffusion-model", str(self.models / "z-image-turbo-Q4_K_M.gguf"),
@@ -26,7 +24,8 @@ class ImageServer:
             "--vae", str(self.models / "ae.safetensors"), "-t", "4",
             "--weight-residency-ttl", "-1",
         ]
-        self.process = subprocess.Popen(args, stdout=self.log, stderr=subprocess.STDOUT)
+        # Inherit stdout so inference and model-loading diagnostics reach Actions logs.
+        self.process = subprocess.Popen(args, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 900
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
@@ -37,10 +36,8 @@ class ImageServer:
                     return
             except (OSError, urllib.error.URLError):
                 time.sleep(2)
-        self.log.seek(0)
-        print(self.log.read()[-6000:].decode("utf-8", errors="replace"), flush=True)
         self.close()
-        raise RuntimeError("Image server failed to start")
+        raise RuntimeError("Image server failed to start; see server log above")
 
     def close(self):
         if self.process is not None:
@@ -52,9 +49,17 @@ class ImageServer:
                     self.process.kill()
                     self.process.wait()
             self.process = None
-        if self.log is not None:
-            self.log.close()
-            self.log = None
+
+    def _heartbeat(self, stop, started):
+        while not stop.wait(30):
+            rss = "unknown"
+            try:
+                status = Path(f"/proc/{self.process.pid}/status").read_text()
+                rss = next(line.split(":", 1)[1].strip() for line in status.splitlines()
+                           if line.startswith("VmRSS:"))
+            except (AttributeError, OSError, StopIteration):
+                pass
+            print(f"[Image runtime] Waiting {int(time.monotonic() - started)}s; server RSS {rss}", flush=True)
 
     def generate(self, prompt, output):
         if self.process is None or self.process.poll() is not None:
@@ -70,16 +75,21 @@ class ImageServer:
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"},
         )
+        stop = threading.Event()
+        monitor = threading.Thread(target=self._heartbeat, args=(stop, time.monotonic()), daemon=True)
+        monitor.start()
         try:
-            with urllib.request.urlopen(request, timeout=1800) as response:
+            with urllib.request.urlopen(request, timeout=480) as response:
                 result = json.load(response)
             encoded = result["images"][0].split(",", 1)[-1]
-            data = base64.b64decode(encoded, validate=True)
-            Path(output).write_bytes(data)
+            Path(output).write_bytes(base64.b64decode(encoded, validate=True))
         except urllib.error.HTTPError as exc:
             print(f"[Image runtime] HTTP {exc.code}: {exc.read(1000).decode(errors='replace')}", flush=True)
             raise
         except (OSError, urllib.error.URLError):
-            # A timed-out request may still be running. Restart before the next image.
+            print("[Image runtime] Request failed or timed out; restarting for next image", flush=True)
             self.close()
             raise
+        finally:
+            stop.set()
+            monitor.join(timeout=1)
