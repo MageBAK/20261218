@@ -6,23 +6,25 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each valid numbered title in order, copy two exact contiguous keywords (1 or 2 adjacent words each): first the subject, then the song, event or object.
-- When an artist or group precedes a quoted work title, output BOTH on separate lines.
-- Copy exact capitalization, spaces, spelling and word endings. Never skip intervening words.
-- Ignore quotation marks, release tags (M/V, MV, Official), hashtag suffixes, emojis, social handles, episode codes and filler such as lol.
-- Skip greetings and chatter with no topic. If only one meaningful keyword exists, output one rather than inventing another.
-- Copy the actual source number, including numbers greater than 3.
-- w=2 for proper names, groups, songs, brands or places; w=1 for common nouns, roles, events or verbs.
+SYSTEM = """Task: Read each numbered title completely. Extract two meaningful nouns or noun phrases (1 or 2 adjacent words each), regardless of position.
+- Prefer specific people, animals, objects, events, names and works. Never select words merely because they come first.
+- Never extract pronouns, determiners or standalone verbs (He, She, They, I, you, his, her, my, their, this, that, fulfilled, called, saw, made, got).
+- Copy exact contiguous spelling, capitalization and endings. For possessive nouns, copy the noun without the possessive suffix.
+- If an artist and quoted work both appear, extract both separately.
+- Ignore quotes, release tags, hashtag suffixes, emojis, social handles, episode codes and filler.
+- Skip greetings and chatter. Output one keyword if only one is meaningful; never invent another.
+- w=2 only for proper names, groups, songs, brands or places; w=1 for common nouns and noun phrases regardless of capitalization.
 - Exclude terms promoting dangerous or age-restricted activities.
+- Copy the actual source number, including numbers greater than 3.
 - Output only: - exact substring (w=N) [exact source number]
 Example input:
 4. NewJeans "Super Shy" M/V
-5. Manager called my office complaining lol #cctv
+5. She saved her cat’s last toy
 Example output:
 - NewJeans (w=2) [4]
 - Super Shy (w=2) [4]
-- office (w=1) [5]
-- complaining (w=1) [5]
+- cat (w=1) [5]
+- last toy (w=1) [5]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
