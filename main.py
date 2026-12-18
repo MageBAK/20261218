@@ -18,6 +18,7 @@ def main():
     start = next((i for i, category in enumerate(IDS) if category >= next_id), 0)
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=24)
+    print(f"[수집] 미국 인기 차트 | 최근 24시간 | 최대 50개 | 시작 ID {IDS[start]}")
     categories = {}
     try:
         params = dict(part="snippet", regionCode="US", key=key)
@@ -37,7 +38,7 @@ def main():
             error = json.load(exc)
             reasons = {e.get("reason") for e in error.get("error", {}).get("errors", [])}
             if (exc.code == 404 and reasons.intersection({"videoChartNotFound", "notFound"})) or (exc.code == 400 and reasons.intersection({"invalidVideoCategoryId", "videoChartNotFound"})):
-                print(f"Category {category}: chart unavailable")
+                print(f"[건너뜀] {category} ({categories.get(str(category), 'Unknown')}): 인기 차트 미지원")
                 continue
             raise SystemExit(f"Category {category}: API error HTTP {exc.code}; reasons={sorted(reasons)}") from None
         except (URLError, TimeoutError):
@@ -61,15 +62,16 @@ def main():
                     "likes": item.get("statistics", {}).get("likeCount"),
                     "comments": item.get("statistics", {}).get("commentCount")
                 })
-        print(f"Category {category}: {len(titles)} titles")
+        print(f"[수집] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])}개 조회 / 최근 24시간 {len(titles)}개")
         if titles:
             output.write_text(json.dumps(titles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             state.write_text(json.dumps({"next_id": IDS[(index + 1) % len(IDS)]}, indent=2) + "\n")
+            print(f"[순회] 다음 실행 ID: {IDS[(index + 1) % len(IDS)]} (저장 단계에서 확정)")
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                     handle.write("found=true\n")
             return
-    print("No results after one full rotation; previous files unchanged.")
+    print("[종료] 15개 카테고리 모두 결과 없음. 기존 파일 유지.")
 
 if __name__ == "__main__":
     main()
