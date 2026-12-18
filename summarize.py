@@ -28,10 +28,9 @@ SYSTEM = """Task: For each numbered title in order, copy one meaningful alphabet
 
 Rules:
 - Look only at the first five space-separated title words, excluding the local number.
-- Copy one complete alphabetic word from its first letter to its last letter, preserving exact spelling and casing. Never shorten or stem it.
-- Skip opening function words such as I, we, he, she, this, that, not, no, am, is, are, can, to and the.
-- Start each output line with a dash, a space and the selected word from its own title only.
-- Prefer nouns, names, games, products, brands, shows and places over verbs or greetings.
+- Copy one complete alphabetic word from its first letter to its last letter, preserving exact spelling and casing.
+- Choose a concrete noun, proper name, game, product, brand, show or place.
+- Start each output line with a dash, a space and the selected word from its own title only. Keep each title independent.
 - Ignore hashtags, slash tokens, source credits and emojis.
 - Use only (w=1) for common nouns or (w=2) for proper names.
 - End with the matching title number in brackets.
