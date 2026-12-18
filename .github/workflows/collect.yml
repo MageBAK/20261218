@@ -64,6 +64,14 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs qwen-trends
           exit 1
+      - name: Preserve analysis thumbnails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analysis-thumbnails-${{ github.run_id }}-${{ github.run_attempt }}
+          path: thumbnails/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Save results and rotation state
         if: success()
         run: |
