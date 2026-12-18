@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from urllib.error import HTTPError, URLError
 
-IDS = [1, 2, 10, 15, 17, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29]
+IDS = [1, 2, 10, 15, 17, 20, 22, 23, 24, 25, 26, 28]
 
 def main():
     key = os.environ.get("YOUTUBE_API_KEY")
@@ -71,7 +71,7 @@ def main():
                 with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                     handle.write("found=true\n")
             return
-    print("[Done] No results across all 15 categories. Previous files retained.")
+    print(f"[Done] No results across all {len(IDS)} categories. Previous files retained.")
 
 if __name__ == "__main__":
     main()
