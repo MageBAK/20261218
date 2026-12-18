@@ -29,7 +29,11 @@ def main():
             categories = {item["id"]: item["snippet"]["title"] for item in json.load(response)["items"]}
     except (HTTPError, URLError, TimeoutError):
         print("::warning::Category names unavailable; retaining category IDs")
-    remaining = os.environ.get("ROTATION_MODE", "remaining") == "remaining"
+    mode = os.environ.get("ROTATION_MODE", "full")
+    remaining = mode in ("full", "remaining")
+    if mode == "full":
+        start = 0
+        print("[Rotation] Full cycle from category 1 through 29", flush=True)
     collected = []
     for offset in range(len(IDS) - start if remaining else len(IDS)):
         index = (start + offset) % len(IDS)
