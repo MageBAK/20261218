@@ -87,43 +87,70 @@ for number, item in enumerate(titles, 1):
     content = item["title"]
     metadata = {"title": content, "category": item.get("requested_category_name"),
                 "description": (item.get("description") or "")[:500]}
+    import re
     user = json.dumps(metadata, ensure_ascii=False)
-    for attempt in range(3):
-        narration = generate(NARRATION_SYSTEM, user, max_tokens=256).strip().strip('"')
-        words = narration.split()
-        if 60 <= len(words) <= 75:
-            break
-        user = json.dumps({"metadata": metadata, "revision": f"Write 60–75 words. Previous length: {len(words)}."})
-    else:
-        raise ValueError("Could not generate 60–75 spoken words")
-
-    plan_input = json.dumps({"metadata": metadata, "narration": narration}, ensure_ascii=False)
-    for attempt in range(3):
-        result = generate(PLAN_SYSTEM, plan_input, max_tokens=2000)
-        import re
-        cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", result.strip())
+    candidates = []
+    for attempt in range(2):
         try:
-            data = json.loads(cleaned)
-            scenes = data["scenes"]
-            thumb = data["thumbnail"]
-            bible = data["visual_bible"]
-            if not isinstance(scenes, list) or len(scenes) != 6:
-                raise ValueError("Expected six scenes")
-            if not all(isinstance(x, str) and x.strip() for x in
-                       [data["title"], bible, thumb["subtitle"], thumb["prompt"]]):
-                raise ValueError("Missing plan fields")
-            if not 2 <= len(thumb["subtitle"].split()) <= 3:
-                raise ValueError("Invalid thumbnail hook")
-            if not all(isinstance(scene.get(k), str) and scene[k].strip()
-                       for scene in scenes for k in ("prompt", "motion")):
-                raise ValueError("Missing scene or motion")
-            break
-        except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            if attempt == 2:
-                raise ValueError(f"Invalid visual plan: {exc}") from exc
-            plan_input = json.dumps({"metadata": metadata, "narration": narration,
-                                     "revision": str(exc)}, ensure_ascii=False)
+            narration = generate(NARRATION_SYSTEM, user, max_tokens=256).strip().strip('"')
+            if narration:
+                candidates.append(narration)
+            if 60 <= len(narration.split()) <= 75:
+                break
+            user = json.dumps({"metadata": metadata, "revision": "Aim for 60–75 spoken words."}, ensure_ascii=False)
+        except Exception as exc:
+            print(f"::warning::Narration attempt failed: {type(exc).__name__}", flush=True)
+    if candidates:
+        narration = min(candidates, key=lambda x: abs(len(x.split()) - 67))
+    else:
+        narration = re.sub(r"#\w+", "", content).strip() or "Here is the story."
+        print("::warning::Using the source title as narration", flush=True)
+    words = narration.split()
 
+    fallback_scene = {"prompt": f"Photographic fictional scene illustrating {content}",
+                      "motion": "Natural movement appropriate to the subject"}
+    data = {}
+    plan_input = json.dumps({"metadata": metadata, "narration": narration}, ensure_ascii=False)
+    for attempt in range(2):
+        try:
+            result = generate(PLAN_SYSTEM, plan_input, max_tokens=2000)
+            cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", result.strip())
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                data = parsed
+                if data.get("scenes"):
+                    break
+        except Exception as exc:
+            print(f"::warning::Visual plan attempt failed: {type(exc).__name__}", flush=True)
+    title = data.get("title")
+    if not isinstance(title, str) or not title.strip():
+        title = content
+    bible = data.get("visual_bible")
+    if not isinstance(bible, str) or not bible.strip():
+        bible = "Consistent fictional setting and subjects"
+    thumb = data.get("thumbnail")
+    if not isinstance(thumb, dict):
+        thumb = {}
+    hook = thumb.get("subtitle")
+    if not isinstance(hook, str) or not 2 <= len(hook.split()) <= 3:
+        hook = " ".join(re.sub(r"#\w+", "", title).split()[:3]).upper()
+        if len(hook.split()) < 2:
+            hook = "THE STORY"
+    thumb_prompt = thumb.get("prompt")
+    if not isinstance(thumb_prompt, str) or not thumb_prompt.strip():
+        thumb_prompt = fallback_scene["prompt"]
+    thumb = {"subtitle": hook, "prompt": thumb_prompt}
+    raw_scenes = data.get("scenes")
+    if not isinstance(raw_scenes, list):
+        raw_scenes = []
+    scenes = []
+    for scene in raw_scenes[:6]:
+        if isinstance(scene, dict) and isinstance(scene.get("prompt"), str) and scene["prompt"].strip():
+            scenes.append({"prompt": scene["prompt"], "motion": scene.get("motion") or fallback_scene["motion"]})
+    while len(scenes) < 6:
+        scenes.append(dict(fallback_scene))
+    result = json.dumps({"title": title, "visual_bible": bible, "thumbnail": thumb,
+                         "scenes": scenes}, ensure_ascii=False)
     # Split speech deterministically so no words are lost.
     cues = []
     while words:
@@ -145,5 +172,5 @@ for number, item in enumerate(titles, 1):
             prompts.write(json.dumps(record, ensure_ascii=False) + "\n")
     with Path("summary.txt").open("a", encoding="utf-8") as handle:
         handle.write(f"Video ID: {item.get('video_id')}\nOriginal title: {content}\n"
-                     f"Title: {data['title']}\nNarration: {narration}\n{result}\n\n")
-    print(f"[AI] Validated {len(narration.split())} words and {len(cues)} cues", flush=True)
+                     f"Title: {title}\nNarration: {narration}\n{result}\n\n")
+    print(f"[AI] Prepared {len(narration.split())} words and {len(cues)} cues", flush=True)
