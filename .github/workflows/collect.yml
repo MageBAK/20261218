@@ -107,8 +107,9 @@ jobs:
           export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
           timeout 30s "$root/runtime/sd-server" --help > "$RUNNER_TEMP/sd-server-startup.log" 2>&1
           echo "[Image runtime] Startup check completed; no image generated"
-      - name: Restore model cache
-        uses: actions/cache@v5
+      - name: Restore Gemma model cache
+        id: gemma-cache
+        uses: actions/cache/restore@v5
         with:
           path: ~/.cache/youtube-model
           key: gemma4-e2b-q4km-text-v1
@@ -124,6 +125,27 @@ jobs:
           else
             echo "[Model] Using cached file"
           fi
+      - name: Save Gemma model cache
+        if: steps.gemma-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/youtube-model
+          key: ${{ steps.gemma-cache.outputs.cache-primary-key }}
+      - name: Restore subtitle font cache
+        id: font-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/youtube-fonts
+          key: youtube-fonts-v1-${{ runner.os }}-${{ hashFiles('design_styles.py') }}
+      - name: Prepare subtitle fonts
+        id: fonts
+        run: DESIGN_FONTS="$HOME/.cache/youtube-fonts" python3 -u prepare_fonts.py
+      - name: Save subtitle font cache
+        if: steps.font-cache.outputs.cache-hit != 'true' && steps.fonts.outputs.complete == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/youtube-fonts
+          key: ${{ steps.font-cache.outputs.cache-primary-key }}
       - name: Restore automatic category rotation
         uses: actions/cache/restore@v5
         with:
@@ -171,6 +193,7 @@ jobs:
             exit 0
           fi
           root="$HOME/.cache/z-image"
+          export DESIGN_FONTS="$HOME/.cache/youtube-fonts"
           export SD_SERVER="$root/runtime/sd-server"
           export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
           export Z_IMAGE_MODELS="$root/models"
