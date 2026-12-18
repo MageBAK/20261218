@@ -32,11 +32,10 @@ Step 3 (strip predicate and framing elements): Ignore main clause verbs, predica
 Step 4 (select final survivor): From the remaining nouns and proper names, pick the single most central unbroken span (1 word, or 2 to 3 adjacent words when they form one proper name, game, show, or bill). Copy exact adjacent characters and letter case from line 1 without skipping middle words.
 
 Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
-Print exactly 1 line matching one of these two literal templates when a suitable keyword exists:
-- <keyword> (w=1) [1]
-- <keyword> (w=2) [1]
+Print 1 line only, replacing WORD with the surviving span, when a suitable keyword exists:
+- WORD (w=1) [1]
+- WORD (w=2) [1]
 Use (w=2) for a proper name, brand, game, product, show, bill, or place, and (w=1) for a common noun.
-Replace <keyword> with the selected words, without angle brackets.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
