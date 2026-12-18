@@ -26,7 +26,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Find the concrete detail that makes this video worth watching. Keep the main subject and event from the title. Use the description and thumbnail for supporting facts. Ignore promotions. Do not guess unseen events. State the specific curiosity in one short English phrase."""
+SYSTEM = """Identify the specific appeal that makes the video worth watching, rather than repeating its title or name. Use the title, description and thumbnail as evidence. Preserve the main subject, event and distinctive details. Identify the surprising contrast, unusual situation or unresolved question that the viewer wants to discover. Use the description to clarify context and the thumbnail to clarify the main event. Ignore promotions, unrelated text and watermarks. Do not infer unseen events or invent facts. If the evidence is insufficient, say Unknown. Express the core curiosity in one short English phrase in your own words."""
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
