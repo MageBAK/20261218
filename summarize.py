@@ -24,17 +24,14 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Rewrite the original YouTube title to spark curiosity.
+SYSTEM = """Turn line 1 inside <raw_titles> into one scroll-stopping English title using these 3 silent steps. Do not print the steps.
 
-1. Identify the central subject.
-2. Identify the most intriguing detail.
-3. Create a curiosity gap without inventing facts.
-4. Write a concise, natural English title.
+Step 1 (strip noise): Ignore emojis, hashtags, slash handles, and trailing channel or format tags.
+Step 2 (pick one viewer hook): Using only facts, subjects, numbers, and tensions already in line 1, choose one strongest angle: an unanswered outcome, a sharp contrast, real stakes or limits, an unexpected turn, or direct viewer relevance supported by the original title. Invent no new objects, people, claims, or drama.
+Step 3 (shape the hook): Write one tight English title of at most 55 characters around that single angle. No colon, guide cliche, emojis, or trailing period.
 
-Preserve the original meaning and proper names.
-Avoid misleading claims and exaggerated promises.
-Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
-Output only the rewritten title on one line.
+Preserve the original meaning and proper names. Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
+Print only that single title line.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
