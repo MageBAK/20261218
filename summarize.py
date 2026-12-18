@@ -2,7 +2,25 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
+import sys
+import subprocess
+import tempfile
+
+if len(sys.argv) == 1:
+    all_titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
+    categories = {}
+    for item in all_titles:
+        categories.setdefault(item["requested_category"], []).append(item)
+    with tempfile.TemporaryDirectory() as directory:
+        for category, items in categories.items():
+            name = items[0].get("requested_category_name") or "Unknown"
+            print(f"[Category] {category} ({name}) | {len(items)} titles", flush=True)
+            path = Path(directory) / "titles.json"
+            path.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, __file__, str(path)], check=True)
+    raise SystemExit(0)
+
+titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
