@@ -6,23 +6,24 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Read every local numbered title independently, in order. For each title with a real topic, output one main noun phrase or proper name of 1 or 2 adjacent words. Continue through the last title.
-- Copy exact spelling, spaces and letter casing from its own title, including the first letter after the bullet.
-- Choose the main event, subject or product, not source credits or account names.
-- Read the topic before trailing slash-separated source credits or the first hash symbol.
-- Every keyword must contain letters. Keep an adjacent version or series number as part of a two-word product or work name. Skip leading news labels and articles.
-- Skip chatter without a topic and continue to the next title.
-- Match the output number to its own input number.
-- w=2 for proper names, people, organizations, products, named works or brands; w=1 for common nouns or events.
+SYSTEM = """Task: Read each local numbered title independently in order. For each real topic, copy one meaningful noun phrase or proper name of 1 or 2 adjacent words.
+- Copy exact characters and letter case from that title.
+- Prefer names, shows, products, brands and places over verbs.
+- Match each output to its own input number. Continue through the last title.
+- Include adjacent version numbers in names. Every keyword must contain letters.
+- Skip leading news labels, articles outside names, trailing source credits and episode codes. Stop at the first hash symbol.
+- Skip chatter without a topic.
+- w=2 for proper names, people, organizations, named works or brands; w=1 for common nouns or events.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only: - exact keyword (w=N) [local number]
 Example input:
-1. I built a wooden mouse tray!
-2. Testing the PlayStation 5 On a Plane?
-3. Full Clip
+1. Weekend desk setup
+2. Sherlock Stops The Rival | Sherlock S2.E1 | #Clips
+3. Testing the PlayStation 5
 Example output:
-- mouse (w=1) [1]
-- PlayStation 5 (w=2) [2]
+- desk setup (w=1) [1]
+- Sherlock (w=2) [2]
+- PlayStation 5 (w=2) [3]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
