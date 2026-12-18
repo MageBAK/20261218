@@ -30,7 +30,9 @@ SYSTEM = """Task: For each local numbered title in order, output one meaningful 
 - Keep adjacent version numbers in names; every keyword must contain letters.
 - Ignore hashtag suffixes, trailing source credits and leading articles outside names.
 - w=2 for proper names, brands, games, products, shows or places; w=1 for common nouns. Exclude terms promoting dangerous or age-restricted activities.
-Output only: - exact keyword (w=N) [local number]
+- Start each output line with a dash and a keyword copied from the title, never with a weight or a number.
+- Use only (w=1) or (w=2), then end with the matching title number in square brackets.
+Output only keyword lines in the format shown by the examples.
 Example input:
 1. Weekend desk setup
 2. Sherlock Stops The Rival | Sherlock S2.E1
