@@ -1,6 +1,14 @@
 name: YouTube Collect
 on:
   workflow_dispatch:
+    inputs:
+      rotation_mode:
+        description: Categories to process
+        type: choice
+        options:
+          - remaining
+          - single
+        default: remaining
 permissions:
   contents: write
 concurrency:
@@ -10,7 +18,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Configure Git default branch
         run: git config --global init.defaultBranch main
@@ -22,6 +30,7 @@ jobs:
         id: collect
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          ROTATION_MODE: ${{ inputs.rotation_mode }}
         run: python3 main.py
       - name: Restore model cache
         if: steps.collect.outputs.found == 'true'
@@ -64,7 +73,7 @@ jobs:
           docker logs qwen-trends
           exit 1
       - name: Save results and rotation state
-        if: steps.collect.outputs.found == 'true'
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
