@@ -40,25 +40,6 @@ def compare(videos):
     result["common_title_words"] = Counter(w for v in videos for w in set(re.findall(r"\b\w+\b", v["title"].casefold()))).most_common(10)
     return result
 
-def download_thumbnail(v):
-    images = v["thumbnails"]
-    image = next((images[k] for k in ("maxres","standard","high","medium","default") if k in images), {})
-    v["thumbnail_url"] = image.get("url")
-    v["thumbnail_downloaded"] = False
-    if not v["thumbnail_url"]:
-        return
-    try:
-        with urlopen(v["thumbnail_url"], timeout=15) as response:
-            data = response.read(5*1024*1024+1)
-        if len(data)>5*1024*1024:
-            return
-        folder = Path("thumbnails")
-        folder.mkdir(exist_ok=True)
-        (folder / (v["video_id"]+".jpg")).write_bytes(data)
-        v["thumbnail_downloaded"] = True
-    except (HTTPError, URLError, TimeoutError, OSError):
-        print("[Thumbnail] Download unavailable", flush=True)
-
 def main():
     key = os.environ.get("YOUTUBE_API_KEY")
     if not key:
@@ -112,7 +93,6 @@ def main():
                     "description": snippet.get("description", ""),
                     "video_id": item.get("id"),
                     "channel_id": snippet.get("channelId"),
-                    "thumbnails": snippet.get("thumbnails", {}),
                     "language": snippet.get("defaultAudioLanguage") or snippet.get("defaultLanguage"),
                     "topics": item.get("topicDetails", {}).get("topicCategories", []),
                     "duration": item.get("contentDetails", {}).get("duration"),
@@ -137,7 +117,6 @@ def main():
         eligible_count = len(titles)
         if titles:
             titles[0]["category_comparison"] = compare(titles)
-            download_thumbnail(titles[0])
         titles = titles[:1]
         print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours and actual category match: {eligible_count} eligible / Selected: {len(titles)}")
         if titles and os.environ.get("ANALYZE_INLINE") == "1":
