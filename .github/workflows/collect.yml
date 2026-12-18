@@ -66,7 +66,7 @@ jobs:
           exit 1
       - name: Preserve analysis files
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: analysis-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
