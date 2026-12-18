@@ -7,22 +7,22 @@ if not titles:
     raise SystemExit("No titles to analyze")
 
 SYSTEM = """Task: Read every local numbered title independently, in order. For each title with a real topic, output one main noun phrase or proper name of 1 or 2 adjacent words. Continue through the last title.
-- Copy exact spelling, spaces and letter casing from its own title.
+- Copy exact spelling, spaces and letter casing from its own title, including the first letter after the bullet.
 - Choose the main event, subject or product, not source credits or account names.
 - Read the topic before trailing slash-separated source credits or the first hash symbol.
-- Every keyword must contain letters. Skip leading news labels and articles.
+- Every keyword must contain letters. Keep an adjacent version or series number as part of a two-word product or work name. Skip leading news labels and articles.
 - Skip chatter without a topic and continue to the next title.
 - Match the output number to its own input number.
 - w=2 for proper names, people, organizations, products, named works or brands; w=1 for common nouns or events.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only: - exact keyword (w=N) [local number]
 Example input:
-1. Rider Films Bus Stop Near Mall demo/user1
-2. Pixel update is WILD
+1. I built a wooden mouse tray!
+2. Testing the PlayStation 5 On a Plane?
 3. Full Clip
 Example output:
-- Bus Stop (w=1) [1]
-- Pixel (w=2) [2]
+- mouse (w=1) [1]
+- PlayStation 5 (w=2) [2]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
