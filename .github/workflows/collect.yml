@@ -50,7 +50,7 @@ jobs:
           trap 'docker rm -f gemma-trends >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 120); do
             if curl -fs http://127.0.0.1:8080/health >/dev/null; then
-              echo '[AI] Server ready - starting Shorts title, script and image prompt generation'
+              echo '[AI] Server ready - starting Shorts title and thumbnail prompt generation'
               python3 -u main.py
               echo '[AI] Shorts text generation complete'
               exit 0
@@ -60,7 +60,7 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs gemma-trends
           exit 1
-      - name: Generate one representative image per video
+      - name: Generate one photorealistic thumbnail per video
         env:
           OMP_NUM_THREADS: '4'
         run: |
