@@ -6,23 +6,21 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Extract 1 to 3 exact keywords (1 to 3 words each) per valid numbered title, in source order.
-- Copy each keyword character-for-character from the title. Never change capitalization, spelling, plural forms or verb endings. Preserve meaningful phrases such as "lock in".
-- Ignore hashtag suffixes, episode codes, emojis, social handles, separators such as |, and broadcast labels.
-- Skip greetings, commands and chatter with no topic, such as "Come here bud." or "Full Vid".
-- Prefer named people, characters, shows and specific subjects or objects over verbs. Read both sides of | before selecting keywords.
-- w=2 for names, characters, shows, brands, places or specific character roles; w=1 for general phrases or topics.
-- Exclude terms promoting dangerous or age-restricted activities.
+SYSTEM = """Task: For each valid numbered title in order, copy 1 or 2 exact contiguous substrings, each 1 or 2 adjacent words. Never skip intervening words or change word endings.
+- Copy capitalization, spaces and spelling exactly. Copy "Car Crash", "Truck Driver" or "complaining", not "car crash", "truck driver" or "complaint".
+- Never output tokens containing #. Ignore hashtag suffixes, emojis, social handles, episode codes and filler such as lol.
+- Skip greetings and chatter with no topic. Prefer specific subjects, names and events over generic verbs.
 - Copy the actual source number, including numbers greater than 3.
-- Output only: - exact keyword (w=N) [exact source number]
+- w=2 for proper names, brands or places; w=1 for common nouns, roles, events or verbs.
+- Exclude terms promoting dangerous or age-restricted activities.
+- Output only: - exact substring (w=N) [exact source number]
 Example input:
-4. Late night grind
-5. Hey there pal.
-6. Sherlock Stops The Thief | Sherlock S2.E1 | #Shorts
+4. Rider Films Bus Stop Near Mall IG/demo
+5. Manager called my office complaining lol #cctv
 Example output:
-- grind (w=1) [4]
-- Sherlock (w=2) [6]
-- Thief (w=2) [6]
+- Bus Stop (w=1) [4]
+- office (w=1) [5]
+- complaining (w=1) [5]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -82,12 +80,12 @@ for start in range(0, len(titles), 3):
         if not start < number <= start + len(batch):
             continue
         main_title = titles[number - 1]["title"].split("#", 1)[0]
-        if not 1 <= len(keyword.split()) <= 3 or any(ch in keyword for ch in ":#[]()"):
+        if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
             continue
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title, re.IGNORECASE):
             continue
         group = groups.setdefault(number, [])
-        if len(group) < 3 and not any(k.casefold() == keyword.casefold() for k, _ in group):
+        if len(group) < 2 and not any(k.casefold() == keyword.casefold() for k, _ in group):
             group.append((keyword, int(weight)))
 
 validated = "\n".join(f"- {keyword} (w={weight}) [{number}]" for number, group in sorted(groups.items()) for keyword, weight in group)
