@@ -48,7 +48,7 @@ Create a matching original English voiceover script for a 20–30 second Short i
 
 Treat the script as a new creative concept inspired by the source title, not a transcript or a verified account of unseen footage. Use imaginative scenarios and playful reactions where appropriate, but distinguish fictional framing from factual claims, especially for real people and news. Do not invent factual allegations.
 
-Write a concise image prompt of at most 45 words describing the same payoff. Name the original subject and its essential visible counterpart first, then state their concrete spatial relationship in one recognizable scene; never replace either with abstract lighting, textures, or unrelated symbols. Ignore hashtags and attribution handles when identifying the subject. Describe the payoff as a single vertical, stylized fictional illustration, with two clearly visible objects, simple composition, no text, no graphic harm, no real-person likeness, and no depiction of actual news footage.
+Write a concise image prompt of at most 45 words describing the same payoff. Name the original subject and its essential visible counterpart first, then state their concrete spatial relationship in one recognizable scene; never replace either with abstract lighting, textures, or unrelated symbols. Ignore hashtags and attribution handles when identifying the subject. Describe the payoff as a single vertical, photorealistic staged fictional scene, natural lighting and realistic materials, with two clearly visible objects, simple composition, no text, no nudity, no sexual content, no dangerous acts, no graphic harm, no real-person likeness, and no depiction of actual news footage.
 
 Return exactly three labeled sections in English:
 TITLE: one compelling Shorts title
