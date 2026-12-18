@@ -6,19 +6,21 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each valid numbered title in order, copy 1 or 2 exact contiguous substrings, each 1 or 2 adjacent words. Never skip intervening words or change word endings.
-- Copy capitalization, spaces and spelling exactly. Copy "Car Crash", "Truck Driver" or "complaining", not "car crash", "truck driver" or "complaint".
-- Never output tokens containing #. Ignore hashtag suffixes, emojis, social handles, episode codes and filler such as lol.
-- Skip greetings and chatter with no topic. Prefer specific subjects, names and events over generic verbs.
+SYSTEM = """Task: For each valid numbered title in order, copy two exact contiguous keywords (1 or 2 adjacent words each): first the subject, then the song, event or object.
+- When an artist or group precedes a quoted work title, output BOTH on separate lines.
+- Copy exact capitalization, spaces, spelling and word endings. Never skip intervening words.
+- Ignore quotation marks, release tags (M/V, MV, Official), hashtag suffixes, emojis, social handles, episode codes and filler such as lol.
+- Skip greetings and chatter with no topic. If only one meaningful keyword exists, output one rather than inventing another.
 - Copy the actual source number, including numbers greater than 3.
-- w=2 for proper names, brands or places; w=1 for common nouns, roles, events or verbs.
+- w=2 for proper names, groups, songs, brands or places; w=1 for common nouns, roles, events or verbs.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only: - exact substring (w=N) [exact source number]
 Example input:
-4. Rider Films Bus Stop Near Mall IG/demo
+4. NewJeans "Super Shy" M/V
 5. Manager called my office complaining lol #cctv
 Example output:
-- Bus Stop (w=1) [4]
+- NewJeans (w=2) [4]
+- Super Shy (w=2) [4]
 - office (w=1) [5]
 - complaining (w=1) [5]
 """
