@@ -138,22 +138,25 @@ jobs:
               prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
               index = int(item["index"])
               output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
-              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", ("nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon" + (", text" if index else "")), "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
+              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text, lettering", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
               if not output.is_file() or output.stat().st_size == 0:
                   raise RuntimeError("Missing generated image: " + video_id)
-              if index == 0:
-                  print(f"[Thumbnail] Saved {output.name}", flush=True)
-                  continue
               image = Image.open(output).convert("RGB").resize((1080, 1920), Image.Resampling.LANCZOS)
               draw = ImageDraw.Draw(image)
-              caption = item["subtitle"]
-              size = 76
+              caption = item["subtitle"].upper() if index == 0 else item["subtitle"]
+              font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if index == 0 else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+              size = 110 if index == 0 else 76
               while True:
-                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
-                  if draw.textlength(caption, font=font) <= 730 or size <= 24:
+                  font = ImageFont.truetype(font_path, size)
+                  if draw.textlength(caption, font=font) <= 820 or size <= 24:
                       break
                   size -= 2
-              draw.text((470, int(1920 * 0.66)), caption, font=font, anchor="mm", fill="#F5F5F0", stroke_width=3, stroke_fill="#161616")
+              y = int(1920 * (0.22 if index == 0 else 0.66))
+              draw.text((540, y), caption, font=font, anchor="mm", fill="#F5F5F0", stroke_width=4 if index == 0 else 3, stroke_fill="#161616")
+              if index == 0:
+                  image.save(output)
+                  print(f"[Thumbnail] Saved {output.name}", flush=True)
+                  continue
               final = output.with_name(output.stem + "_caption.png")
               image.save(final)
               print(f"[Image] Saved {output.name} and {final.name}", flush=True)
@@ -188,3 +191,4 @@ jobs:
       - name: Remove temporary analysis files
         if: always()
         run: rm -rf -- titles.json summary.txt image_prompts.jsonl generated_images/
+
