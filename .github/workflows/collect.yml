@@ -16,6 +16,8 @@ jobs:
         run: git config --global init.defaultBranch main
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Collect videos
         id: collect
         env:
@@ -69,7 +71,23 @@ jobs:
           git add state.json titles.json
           if ! git diff --cached --quiet; then
             git commit -m "Update YouTube titles and rotation state"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort
+                echo '::error::Save conflict requires manual resolution'
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                break
+              fi
+              if [ "$attempt" = 3 ]; then
+                echo '::error::Push failed after three attempts'
+                exit 1
+              fi
+              echo '[Save] Push failed; refreshing remote and retrying'
+              sleep 2
+            done
             echo '[Save] Results and next category saved'
           else
             echo '[Save] No changes'
