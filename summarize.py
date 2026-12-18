@@ -26,7 +26,7 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Explain the specific appeal of the video, not its title or name. Use the title, description and image as evidence. Explain what the title promises the viewer will discover. Use the image only to clarify the main event, not to infer what happened. Write one short English phrase in your own words. If the evidence is insufficient, say Unknown. Do not invent facts."""
+SYSTEM = """Find the concrete detail that makes this video worth watching. Keep the main subject and event from the title. Use the description and thumbnail for supporting facts. Ignore promotions. Do not guess unseen events. State the specific curiosity in one short English phrase."""
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
@@ -81,7 +81,7 @@ for number, item in enumerate(titles, 1):
         print("[AI] Thumbnail attached", flush=True)
     else:
         print("::warning::Thumbnail unavailable; text-only analysis", flush=True)
-    content.append({"type": "text", "text": raw + "\n\nWhy might someone want to watch this?"})
+    content.append({"type": "text", "text": raw + "\n\nWhat specific thing would the viewer want to discover?"})
     result = generate(SYSTEM, content, max_tokens=512)
     log_group(f"Curiosity analysis {number}", result)
     with Path("summary.txt").open("a", encoding="utf-8") as handle:
