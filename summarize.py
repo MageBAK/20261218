@@ -6,27 +6,25 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: For each local numbered title (1 to 5), extract 1 or 2 exact contiguous nouns or proper names (1 or 2 adjacent words each).
-- Read the whole title. Prefer two distinct proper names, then meaningful common noun phrases.
-- Copy exact spelling, capitalization and endings. Never copy a full title or leading line number.
-- Ignore quotes, emojis, hashtags, social handles, release tags, LIVE, Official and filler.
-- Never output bare numbers, pronouns, standalone verbs or duplicate keywords for an item.
-- Skip chatter without a topic.
-- w=2 for proper names, games, brands, people, places, shows or songs; w=1 for common nouns regardless of capitalization.
+SYSTEM = """Task: Process local titles 1 to 5 in order. For each title with a real topic, output exactly one meaningful noun or name of 1 or 2 adjacent words.
+- Match each output to its own input number: 1 -> [1], 2 -> [2], 3 -> [3], 4 -> [4], 5 -> [5].
+- Copy exact spelling and capitalization. Never copy a sentence, three words, or a leading number.
+- ALL CAPS alone does not indicate a proper name. Skip adverbs, pronouns, verbs and chatter in any language.
+- Ignore emojis, hashtags, dates, symbols, social handles and release tags.
+- w=2 for actual names, places, brands, works or holidays; w=1 for common nouns regardless of capitalization.
 - Exclude terms promoting dangerous or age-restricted activities.
-- Use the local input number [1] to [5], not any global number.
-- Output only: - exact substring (w=N) [local number]
+- Skip titles without a meaningful topic.
+- Output only: - exact keyword (w=N) [local number]
 Example input:
-1. Yes, South Korea is in Squid Game
-2. LIVE | VALORANT Ranked With Shroud #fps
-3. She saved her cat’s last toy
+1. Moving AGAIN! #life
+2. Q&A TIME
+3. TOKYO DISNEY Vlog Day 2!
+4. Clinic Visit | Flu & Vlogmas
+5. My dog's new toy
 Example output:
-- South Korea (w=2) [1]
-- Squid Game (w=2) [1]
-- VALORANT (w=2) [2]
-- Shroud (w=2) [2]
-- cat (w=1) [3]
-- last toy (w=1) [3]
+- DISNEY (w=2) [3]
+- Flu (w=1) [4]
+- dog (w=1) [5]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -102,7 +100,7 @@ for size in sizes:
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title, re.IGNORECASE):
             continue
         group = groups.setdefault(number, [])
-        if len(group) < 2 and not any(k.casefold() == keyword.casefold() for k, _ in group):
+        if len(group) < 1 and not any(k.casefold() == keyword.casefold() for k, _ in group):
             group.append((keyword, int(weight)))
 
     start += size
