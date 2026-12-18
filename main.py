@@ -26,7 +26,9 @@ def main():
             categories = {item["id"]: item["snippet"]["title"] for item in json.load(response)["items"]}
     except (HTTPError, URLError, TimeoutError):
         print("::warning::Category names unavailable; retaining category IDs")
-    for offset in range(len(IDS)):
+    remaining = os.environ.get("ROTATION_MODE", "remaining") == "remaining"
+    collected = []
+    for offset in range(len(IDS) - start if remaining else len(IDS)):
         index = (start + offset) % len(IDS)
         category = IDS[index]
         params = dict(part="snippet,statistics", chart="mostPopular", regionCode="US",
@@ -63,6 +65,9 @@ def main():
                     "comments": item.get("statistics", {}).get("commentCount")
                 })
         print(f"[Collect] {category} ({categories.get(str(category), 'Unknown')}): {len(data['items'])} fetched / Last 24 hours: {len(titles)} videos")
+        if remaining:
+            collected.extend(titles)
+            continue
         if titles:
             output.write_text(json.dumps(titles, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             state.write_text(json.dumps({"next_id": IDS[(index + 1) % len(IDS)]}, indent=2) + "\n")
@@ -71,6 +76,15 @@ def main():
                 with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                     handle.write("found=true\n")
             return
+    if remaining:
+        state.write_text(json.dumps({"next_id": IDS[0]}, indent=2) + "\n")
+        if collected:
+            output.write_text(json.dumps(collected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                    handle.write("found=true\n")
+        print(f"[Rotation] Remaining categories complete | {len(collected)} videos | Next run ID: {IDS[0]}")
+        return
     print(f"[Done] No results across all {len(IDS)} categories. Previous files retained.")
 
 if __name__ == "__main__":
