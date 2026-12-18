@@ -62,26 +62,36 @@ jobs:
           exit 1
       - name: Generate one representative image per video
         env:
-          HF_HOME: ${{ runner.temp }}/shorts-hf
           OMP_NUM_THREADS: '4'
         run: |
+          set -euo pipefail
           if [ ! -s image_prompts.jsonl ]; then
             echo "::warning::No image prompts available"
             exit 0
           fi
-          python3 -m venv "$RUNNER_TEMP/shorts-image-env"
-          source "$RUNNER_TEMP/shorts-image-env/bin/activate"
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet diffusers==0.35.2 transformers==4.56.2 accelerate==1.10.1 safetensors pillow
-          python - <<'PY'
+          root="$RUNNER_TEMP/z-image"
+          mkdir -p "$root/models"
+          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$root/src"
+          git -C "$root/src" rev-parse HEAD
+          cmake -S "$root/src" -B "$root/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$root/build" --config Release -j 4
+          export SD_CLI="$(find "$root/build" -type f -name sd-cli -executable -print -quit)"
+          test -n "$SD_CLI"
+          download() {
+            curl --fail --silent --show-error --location --retry 3 -o "$2.tmp" "$1"
+            mv "$2.tmp" "$2"
+          }
+          download https://huggingface.co/unsloth/Z-Image-Turbo-GGUF/resolve/main/z-image-turbo-Q4_K_M.gguf "$root/models/z-image-turbo-Q4_K_M.gguf"
+          download https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf "$root/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+          download https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors "$root/models/ae.safetensors"
+          export Z_IMAGE_MODELS="$root/models"
+          python3 - <<'PY'
           import json
+          import os
           import re
+          import subprocess
           from pathlib import Path
-          import torch
-          from diffusers import AutoPipelineForText2Image
-          torch.set_num_threads(4)
-          pipe = AutoPipelineForText2Image.from_pretrained("stabilityai/sd-turbo", torch_dtype=torch.float32, use_safetensors=True)
-          pipe.to("cpu")
+          models = Path(os.environ["Z_IMAGE_MODELS"])
           folder = Path("generated_images")
           folder.mkdir(exist_ok=True)
           for line in Path("image_prompts.jsonl").read_text(encoding="utf-8").splitlines():
@@ -90,12 +100,11 @@ jobs:
               if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
                   print("::warning::Invalid video ID; skipping image")
                   continue
-              prompt = "Stylized fictional illustration, non-graphic, symbolic scene, " + item["prompt"]
-              result = pipe(prompt=prompt, height=512, width=288, num_inference_steps=2, guidance_scale=0.0, generator=torch.Generator(device="cpu").manual_seed(42))
-              if result.nsfw_content_detected and any(result.nsfw_content_detected):
-                  print("::warning::Image safety check flagged output; skipping")
-                  continue
-              result.images[0].save(folder / (video_id + ".png"))
+              prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
+              output = folder / (video_id + ".png")
+              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
+              if not output.is_file() or output.stat().st_size == 0:
+                  raise RuntimeError("Missing generated image: " + video_id)
               print(f"[Image] Saved {video_id}.png", flush=True)
           PY
       - name: Remove obsolete model caches
