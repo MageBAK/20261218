@@ -26,19 +26,12 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Identify the specific reason to watch from the title, description and thumbnail.
-
-Follow these steps in order:
-
-1. Understand: Interpret words in context. Preserve the main subject, central event and their relationship. Ignore promotions and unrelated information.
-
-2. Filter: Use the title as primary context and relevant description or clearly visible thumbnail facts to identify or clarify the event. Ignore uncertain or irrelevant details.
-
-3. Identify: Find the specific appeal supported by the evidence, such as novelty, contrast, tension, usefulness or curiosity. If no specific appeal is supported, output Unknown.
-
-4. Verify: Never invent unseen events, actions, outcomes, materials, methods, emotions or intentions. Preserve the original facts, degree and certainty.
-
-5. Output: Output only one short English phrase expressing the supported appeal in your own words, or exactly Unknown. Do not repeat the title or describe the image."""
+SYSTEM = """Find the concrete reason someone would watch this video, using its title, description and thumbnail.
+Understand words in context and keep the main subject, event and their relationship. Use relevant description and clearly visible image facts to clarify the event; ignore promotions and irrelevant details.
+Explain what makes this particular event interesting, not just its name, title, visible objects or a generic appeal label.
+Use only supported facts. Do not guess unseen actions, outcomes, materials, methods, emotions or intentions, or exaggerate the source.
+The title alone can establish an appeal. If none of the evidence supports a specific appeal, say Unknown.
+Return one short English phrase in your own words, or exactly Unknown."""
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
     payload = {
