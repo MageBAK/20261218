@@ -55,7 +55,7 @@ def generate(system, user):
     output = (choice["message"]["content"] or "").strip()
     reason = choice.get("finish_reason")
     usage = result.get("usage", {})
-    print(f"Model finish_reason={reason}; usage={json.dumps(usage)}; output_chars={len(output)}", flush=True)
+    print(f"[AI] 종료 사유: {reason} | 입력 토큰: {usage.get('prompt_tokens', '?')} | 출력 토큰: {usage.get('completion_tokens', '?')} | 전체 토큰: {usage.get('total_tokens', '?')} | 출력 문자: {len(output)}", flush=True)
     if not output:
         raise SystemExit("Model output empty")
     if reason == "length":
@@ -72,10 +72,10 @@ def log_group(name, content):
     print("::" + token + "::", flush=True)
     print("::endgroup::", flush=True)
 
-print(f"Total titles: {len(titles)}; single batch", flush=True)
+print(f"[AI] 제목 {len(titles)}개 | 전체 일괄 추론 1회", flush=True)
 raw = "<raw_titles>\n" + "\n".join(
     f"{i + 1}. {item['title']}" for i, item in enumerate(titles)
 ) + "\n</raw_titles>"
-log_group("All titles | Raw titles", raw)
+log_group("원문 제목 전체", raw)
 keywords = generate(SYSTEM, raw)
-log_group("All titles | English keywords", keywords)
+log_group("영어 키워드 및 가중치", keywords)
