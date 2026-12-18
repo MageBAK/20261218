@@ -6,24 +6,22 @@ titles = json.loads(Path("titles.json").read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Task: Process local titles 1 to 5 in order. For each real topic, output one keyword of 1 or 2 adjacent words copied exactly from before the first #.
-- Preserve exact letter casing, spelling and spaces. Never convert to uppercase or lowercase.
-- Ignore hashtags, leading articles (The, A, An), emojis, dates, release tags and social handles.
-- Skip commands, greetings and chatter without a topic.
-- Prefer meaningful nouns, names or topic phrases, not standalone adjectives or verbs.
-- Match each output to its input number: 1 -> [1], 2 -> [2], 3 -> [3], 4 -> [4], 5 -> [5].
-- w=2 for actual names, characters, named works or brands; w=1 for common nouns and topic phrases.
+SYSTEM = """Task: Read each local numbered title in order. Choose one meaningful keyword of 1 or 2 adjacent words from each title with a topic.
+- Stop reading at the first hash symbol.
+- Copy exact spelling, spaces and letter casing.
+- Choose a name, noun or meaningful topic phrase without a leading article. Skip chatter without a topic.
+- Match the output number to the input number.
+- w=2 for proper names, characters, named works or brands; w=1 for common nouns or phrases.
 - Exclude terms promoting dangerous or age-restricted activities.
 - Output only: - exact keyword (w=N) [local number]
 Example input:
 1. Late night lock in
-2. Sora and Ken painted together #art #sora
-3. Wait up pal.
-4. The Silver Clock is Back! #clock
+2. That seems like fair coaching
+3. Sora and Ken painted together
 Example output:
 - lock in (w=1) [1]
-- Sora (w=2) [2]
-- Silver Clock (w=2) [4]
+- coaching (w=1) [2]
+- Sora (w=2) [3]
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
