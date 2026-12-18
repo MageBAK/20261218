@@ -24,14 +24,19 @@ titles = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 if not titles:
     raise SystemExit("No titles to analyze")
 
-SYSTEM = """Ignore grammatical filler, predicate adjectives, first/second-person framing, format tails, source credits, episode labels, hashtags, emojis, clickbait hype, and tutorial or listicle framing when identifying the topic.
-Choose a core noun phrase or proper name, keeping meaningful modifiers, compounds, attached negation and short conditions. Prefer the opening words; otherwise scan the rest of the main title.
-Copy one unbroken phrase of 1 to 4 adjacent words verbatim from the original title. Never delete internal words, join separated words, or change spelling, word form, order or case.
-Label w=2 for a proper name, brand, product, game, show, bill or place, and w=1 for a common topic phrase.
-Skip unsuitable titles and terms promoting dangerous or age-restricted activities. Output at most one line.
+SYSTEM = """Perform these 4 silent grammar elimination steps on line 1 inside <raw_titles>. Do not print the steps.
 
-Example input: 1. Budget laptop under $500
-Example output: - Budget laptop under $500 (w=1) [1]
+Step 1 (strip non-lexical tokens): Ignore emojis, punctuation, hashtags, slash handles, dates, episode codes, and trailing channel or format labels after a pipe or dash.
+Step 2 (strip function words): Ignore articles, determiners, pronouns, auxiliary verbs, linking verbs, prepositions, conjunctions, interjections, and sentence adverbs.
+Step 3 (strip predicate and framing elements): Ignore main clause verbs, predicate adjectives describing reactions, clickbait hype modifiers, and framing clauses.
+Step 4 (select final survivor): Pick the single most central noun or proper name (1 word, or 2 adjacent words only when they form one proper name). Copy its exact spelling and letter case from the original title line without joining separated words.
+
+Skip unsuitable titles and terms promoting dangerous or age-restricted activities.
+Strict output contract (print exactly 1 line and nothing else when a suitable keyword exists):
+- Begin the line with a hyphen and a single space.
+- Write only the 1 or 2 surviving words (never 3 or more words, never a clause or sentence).
+- Append one space, then (w=2) if it is a proper name, brand, game, product, show, bill, or place, or (w=1) if it is a common noun.
+- Append one space, then [1] at the very end of the line.
 """
 
 def generate(system, user, temperature=0.15, repeat_penalty=1.08, max_tokens=4096):
@@ -96,7 +101,7 @@ for size in sizes:
         main_title = titles[number - 1]["title"].split("#", 1)[0]
         if not any(ch.isalpha() for ch in keyword) or re.match(r"^\d+\.", keyword):
             continue
-        if not 1 <= len(keyword.split()) <= 4 or any(ch in keyword for ch in ":#[]()"):
+        if not 1 <= len(keyword.split()) <= 2 or any(ch in keyword for ch in ":#[]()"):
             continue
         if not re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", main_title):
             continue
