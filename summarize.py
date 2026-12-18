@@ -74,14 +74,13 @@ for number, item in enumerate(titles, 1):
     raw = "Title: " + (metadata["title"] or "") + "\nDescription: " + metadata["description"]
     log_group(f"Video input {number}", raw)
     image_path = Path("thumbnails") / (str(item.get("video_id", "")) + ".jpg")
-    content = []
+    content = [{"type": "text", "text": raw + "\n\nWhat specific thing would the viewer want to discover?"}]
     if item.get("thumbnail_downloaded") and image_path.is_file():
         image = base64.b64encode(image_path.read_bytes()).decode("ascii")
         content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}})
         print("[AI] Thumbnail attached", flush=True)
     else:
         print("::warning::Thumbnail unavailable; text-only analysis", flush=True)
-    content.append({"type": "text", "text": raw + "\n\nWhat specific thing would the viewer want to discover?"})
     result = generate(SYSTEM, content, max_tokens=512)
     log_group(f"Curiosity analysis {number}", result)
     with Path("summary.txt").open("a", encoding="utf-8") as handle:
