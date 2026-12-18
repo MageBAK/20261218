@@ -23,14 +23,14 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
-          key: qwen35-9b-q4km-text-46af257
+          key: qwen35-9b-q8-text-46af257
       - name: Prepare model file
         run: |
           mkdir -p ~/.cache/youtube-model
-          model=~/.cache/youtube-model/Qwen3.5-9B-Q4_K_M.gguf
+          model=~/.cache/youtube-model/Qwen3.5-9B-Q8_0.gguf
           if [ ! -s "$model" ]; then
             echo "[Model] Cache miss - downloading"
-            curl --silent --show-error --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/46af257bdeb3425e13cf8b701602e9b5173d4641/Qwen3.5-9B-Q4_K_M.gguf
+            curl --silent --show-error --fail --location --retry 3 -o "$model.tmp" https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/46af257bdeb3425e13cf8b701602e9b5173d4641/Qwen3.5-9B-Q8_0.gguf
             mv "$model.tmp" "$model"
             echo "[Model] Download complete"
           else
@@ -45,7 +45,7 @@ jobs:
           echo '[Docker] Preparing runtime image'
           docker pull --quiet ghcr.io/ggml-org/llama.cpp:server
           echo '[Docker] Image ready'
-          docker run --pull=never -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-9B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja >/dev/null
+          docker run --pull=never -d --name qwen-trends -p 127.0.0.1:8080:8080 -v "$HOME/.cache/youtube-model:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/Qwen3.5-9B-Q8_0.gguf --host 0.0.0.0 --port 8080 -c 8192 -t 4 --jinja >/dev/null
           echo '[AI] Waiting for server'
           trap 'docker rm -f qwen-trends >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 120); do
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          KEEP_CACHE: qwen35-9b-q4km-text-46af257
+          KEEP_CACHE: qwen35-9b-q8-text-46af257
         run: |
           set -euo pipefail
           ids=$(gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" --jq '.actions_caches[] | select(.key | startswith("qwen35-")) | select(.key != env.KEEP_CACHE) | .id')
