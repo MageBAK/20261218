@@ -66,7 +66,7 @@ jobs:
           exit 1
       - name: Preserve analysis thumbnails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: analysis-thumbnails-${{ github.run_id }}-${{ github.run_attempt }}
           path: thumbnails/
