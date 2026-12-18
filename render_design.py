@@ -1,4 +1,4 @@
-"""Render category-specific thumbnail and captions, plus a silent timed preview."""
+"""Render category-specific thumbnails and captioned still images."""
 import json
 from functools import lru_cache
 import os
@@ -13,7 +13,6 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 from design_styles import FONT_FILES, style, thumbnail_prompt
 
 W, H = 1080, 1920
-FPS = 24
 FONT_FAILURES = set()
 
 
@@ -106,77 +105,6 @@ def text_layer(text, cfg, mode="caption"):
     return layer
 
 
-def render_preview(video_id, rows, cfg, top_hook, folder):
-    """Silent preview with timed English captions and top-hook transitions."""
-    scenes = [r for r in rows if r["index"] > 0 and r.get("_raw")]
-    if not scenes:
-        return
-    dest = Path("generated_videos")
-    dest.mkdir(exist_ok=True)
-    out = dest / f"{video_id}_design_preview.mp4"
-    small = (720, 1280)
-    resample = Image.Resampling.LANCZOS
-    backgrounds, captions = [], []
-    for r in scenes:
-        with Image.open(r["_raw"]) as im:
-            backgrounds.append(im.convert("RGB").resize(small, resample))
-        captions.append(text_layer(r["subtitle"], cfg).resize(small, resample))
-    top = text_layer(top_hook, cfg, "top").resize(small, resample)
-    weights = [max(1, len(r["subtitle"].split())) for r in scenes]
-    total, elapsed, prev = sum(weights), 0, 0
-    frame_counts = []
-    for weight in weights:
-        elapsed += weight
-        end = round(FPS * 30 * elapsed / total)
-        frame_counts.append(end - prev)
-        prev = end
-    command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", f"{small[0]}x{small[1]}", "-r", str(FPS), "-i", "-", "-an",
-               "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25",
-               "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
-    proc = subprocess.Popen(command, stdin=subprocess.PIPE)
-    frame = 0
-    try:
-        for bg, caption, count in zip(backgrounds, captions, frame_counts):
-            for local in range(count):
-                image = bg.copy().convert("RGBA")
-                t = local / FPS
-                transition = cfg["transition"]
-                if transition == "fade" and t < .25:
-                    layer = caption.copy()
-                    layer.putalpha(layer.getchannel("A").point(lambda a: round(a * t / .25)))
-                elif transition == "pop" and t < .12:
-                    scale = 1 + .06 * (1 - t / .12)
-                    layer = caption.resize((round(small[0]*scale), round(small[1]*scale)), resample)
-                    canvas = Image.new("RGBA", small)
-                    canvas.paste(layer, ((small[0]-layer.width)//2, (small[1]-layer.height)//2))
-                    layer = canvas
-                else:
-                    layer = caption
-                image = Image.alpha_composite(image, layer)
-                seconds = frame / FPS
-                duration = cfg["top_duration_sec"]
-                fade = cfg["top_fade_sec"]
-                if seconds < duration:
-                    opacity = min(1, (duration-seconds)/fade) if fade else 1
-                    layer = top
-                    if opacity < 1:
-                        layer = top.copy()
-                        layer.putalpha(layer.getchannel("A").point(lambda a: round(a * opacity)))
-                    image = Image.alpha_composite(image, layer)
-                proc.stdin.write(image.convert("RGB").tobytes())
-                frame += 1
-        proc.stdin.close()
-        if proc.wait() != 0:
-            raise RuntimeError("FFmpeg preview failed")
-    except BaseException:
-        proc.kill()
-        proc.wait()
-        out.unlink(missing_ok=True)
-        raise
-    print(f"[Preview] Saved {out}", flush=True)
-
-
 def main():
     models = Path(os.environ["Z_IMAGE_MODELS"])
     folder = Path("generated_images")
@@ -220,7 +148,6 @@ def main():
                     image = Image.alpha_composite(image.convert("RGBA"), text_layer(item["subtitle"], cfg, "thumbnail"))
                     image.convert("RGB").save(output)
                 else:
-                    item["_raw"] = str(output)
                     layer = text_layer(item["subtitle"], cfg)
                     if cfg["pin_top"] or index == 1:
                         layer = Image.alpha_composite(layer, text_layer(hook, cfg, "top"))
@@ -230,7 +157,6 @@ def main():
                 print(f"[Image] Saved {output.name}", flush=True)
             except Exception as exc:
                 failed += 1
-                item.pop("_raw", None)
                 if output:
                     for partial in (output, output.with_name(output.stem + "_caption.png")):
                         try:
@@ -238,10 +164,6 @@ def main():
                         except OSError:
                             pass
                 print(f"::warning::Image failed: {type(exc).__name__}", flush=True)
-        try:
-            render_preview(video_id, rows, cfg, hook, folder)
-        except Exception as exc:
-            print(f"::warning::Preview failed: {type(exc).__name__}", flush=True)
     print(f"[Images] Saved: {succeeded} | Failed: {failed}", flush=True)
     if failed and not succeeded:
         sys.exit("All images failed")
