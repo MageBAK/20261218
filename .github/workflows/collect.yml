@@ -2,6 +2,11 @@ name: YouTube Collect
 on:
   workflow_dispatch:
     inputs:
+      cache_only:
+        description: Prepare image caches and start the engine without generating images
+        type: boolean
+        default: true
+        required: true
       category_id:
         description: Category ID to test
         default: '1'
@@ -25,12 +30,85 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Restore image runtime cache
+        id: image-runtime-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/z-image/runtime
+          key: z-image-runtime-baseline-v2-${{ runner.os }}-${{ runner.arch }}
+      - name: Prepare image runtime
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/z-image"
+          mkdir -p "$root/models" "$root/runtime"
+          if [ ! -x "$root/runtime/sd-cli" ]; then
+            build="$RUNNER_TEMP/z-image-build"
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$build/src"
+            git -C "$build/src" rev-parse HEAD | tee "$root/runtime/source-revision"
+            cmake -S "$build/src" -B "$build/build" \
+              -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+              -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" \
+              -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic" \
+              -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF \
+              -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF \
+              -DGGML_AVX512=OFF -DGGML_CPU_ALL_VARIANTS=OFF
+            cmake --build "$build/build" --config Release -j 4
+            cli="$(find "$build/build" -type f -name sd-cli -executable -print -quit)"
+            test -n "$cli"
+            install -m 755 "$cli" "$root/runtime/sd-cli"
+            find "$build/build" -type f -name '*.so*' -exec cp -L {} "$root/runtime/" \;
+          else
+            echo "[Image runtime] Cache hit - skipping build"
+          fi
+      - name: Save image runtime cache
+        if: steps.image-runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/z-image/runtime
+          key: ${{ steps.image-runtime-cache.outputs.cache-primary-key }}
+      - name: Restore image weights cache
+        id: image-weights-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/z-image/models
+          key: z-image-weights-q4km-v1-${{ runner.os }}-${{ runner.arch }}
+      - name: Prepare image weights
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/z-image"
+          mkdir -p "$root/models"
+          download() {
+            if [ -s "$2" ]; then
+              echo "[Image model] Cache hit - $(basename "$2")"
+              return
+            fi
+            curl --fail --silent --show-error --location --retry 3 -o "$2.tmp" "$1"
+            mv "$2.tmp" "$2"
+          }
+          download https://huggingface.co/unsloth/Z-Image-Turbo-GGUF/resolve/main/z-image-turbo-Q4_K_M.gguf "$root/models/z-image-turbo-Q4_K_M.gguf"
+          download https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf "$root/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+          download https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors "$root/models/ae.safetensors"
+      - name: Save image weights cache
+        if: steps.image-weights-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/z-image/models
+          key: ${{ steps.image-weights-cache.outputs.cache-primary-key }}
+      - name: Start and stop image engine
+        run: |
+          set -euo pipefail
+          root="$HOME/.cache/z-image"
+          export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
+          timeout 30s "$root/runtime/sd-cli" --help > "$RUNNER_TEMP/sd-cli-startup.log" 2>&1
+          echo "[Image runtime] Startup check completed; no image generated"
       - name: Restore model cache
+        if: inputs.cache_only == false
         uses: actions/cache@v5
         with:
           path: ~/.cache/youtube-model
           key: gemma4-e2b-q4km-text-v1
       - name: Prepare model file
+        if: inputs.cache_only == false
         run: |
           mkdir -p ~/.cache/youtube-model
           model=~/.cache/youtube-model/gemma-4-E2B-it-Q4_K_M.gguf
@@ -43,6 +121,7 @@ jobs:
             echo "[Model] Using cached file"
           fi
       - name: Collect and analyze curiosity category by category
+        if: inputs.cache_only == false
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           ROTATION_MODE: 'single'
@@ -67,107 +146,8 @@ jobs:
           echo '::error::AI server readiness timeout'
           docker logs gemma-trends
           exit 1
-      - name: Restore image runtime cache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/z-image/runtime
-          key: z-image-runtime-baseline-v2-${{ runner.os }}-${{ runner.arch }}
-      - name: Restore image weights cache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/z-image/models
-          key: z-image-weights-q4km-v1-${{ runner.os }}-${{ runner.arch }}
-      - name: Generate photorealistic thumbnail and subtitle scenes
-        env:
-          OMP_NUM_THREADS: '4'
-        run: |
-          set -euo pipefail
-          if [ ! -s image_prompts.jsonl ]; then
-            echo "::warning::No image prompts available"
-            exit 0
-          fi
-          root="$HOME/.cache/z-image"
-          mkdir -p "$root/models" "$root/runtime"
-          if [ ! -x "$root/runtime/sd-cli" ]; then
-            build="$RUNNER_TEMP/z-image-build"
-            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/leejet/stable-diffusion.cpp.git "$build/src"
-            git -C "$build/src" rev-parse HEAD | tee "$root/runtime/source-revision"
-            cmake -S "$build/src" -B "$build/build" \
-              -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
-              -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" \
-              -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic" \
-              -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF \
-              -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF \
-              -DGGML_AVX512=OFF -DGGML_CPU_ALL_VARIANTS=OFF
-            cmake --build "$build/build" --config Release -j 4
-            cli="$(find "$build/build" -type f -name sd-cli -executable -print -quit)"
-            test -n "$cli"
-            install -m 755 "$cli" "$root/runtime/sd-cli"
-            find "$build/build" -type f -name '*.so*' -exec cp -L {} "$root/runtime/" \;
-          else
-            echo "[Image runtime] Cache hit - skipping build"
-          fi
-          export SD_CLI="$root/runtime/sd-cli"
-          export LD_LIBRARY_PATH="$root/runtime:${LD_LIBRARY_PATH:-}"
-          "$SD_CLI" --help > "$RUNNER_TEMP/sd-cli-help.txt" 2>&1
-          download() {
-            if [ -s "$2" ]; then
-              echo "[Image model] Cache hit - $(basename "$2")"
-              return
-            fi
-            curl --fail --silent --show-error --location --retry 3 -o "$2.tmp" "$1"
-            mv "$2.tmp" "$2"
-          }
-          download https://huggingface.co/unsloth/Z-Image-Turbo-GGUF/resolve/main/z-image-turbo-Q4_K_M.gguf "$root/models/z-image-turbo-Q4_K_M.gguf"
-          download https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf "$root/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
-          download https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors "$root/models/ae.safetensors"
-          export Z_IMAGE_MODELS="$root/models"
-          python3 -m venv "$RUNNER_TEMP/subtitle-env"
-          source "$RUNNER_TEMP/subtitle-env/bin/activate"
-          pip install --quiet Pillow
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-          from PIL import Image, ImageDraw, ImageFont
-          from pathlib import Path
-          models = Path(os.environ["Z_IMAGE_MODELS"])
-          folder = Path("generated_images")
-          folder.mkdir(exist_ok=True)
-          for line in Path("image_prompts.jsonl").read_text(encoding="utf-8").splitlines():
-              item = json.loads(line)
-              video_id = item["video_id"]
-              if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
-                  print("::warning::Invalid video ID; skipping image")
-                  continue
-              prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + item["prompt"]
-              index = int(item["index"])
-              output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
-              subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"), "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"), "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text, lettering", "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
-              if not output.is_file() or output.stat().st_size == 0:
-                  raise RuntimeError("Missing generated image: " + video_id)
-              image = Image.open(output).convert("RGB").resize((1080, 1920), Image.Resampling.LANCZOS)
-              draw = ImageDraw.Draw(image)
-              caption = item["subtitle"].upper() if index == 0 else item["subtitle"]
-              font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if index == 0 else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-              size = 110 if index == 0 else 76
-              while True:
-                  font = ImageFont.truetype(font_path, size)
-                  if draw.textlength(caption, font=font) <= 820 or size <= 24:
-                      break
-                  size -= 2
-              y = int(1920 * (0.22 if index == 0 else 0.66))
-              draw.text((540, y), caption, font=font, anchor="mm", fill="#F5F5F0", stroke_width=4 if index == 0 else 3, stroke_fill="#161616")
-              if index == 0:
-                  image.save(output)
-                  print(f"[Thumbnail] Saved {output.name}", flush=True)
-                  continue
-              final = output.with_name(output.stem + "_caption.png")
-              image.save(final)
-              print(f"[Image] Saved {output.name} and {final.name}", flush=True)
-          PY
       - name: Remove obsolete model caches
+        if: inputs.cache_only == false
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -183,7 +163,7 @@ jobs:
             fi
           done
       - name: Preserve analysis files
-        if: always()
+        if: always() && inputs.cache_only == false
         uses: actions/upload-artifact@v6
         with:
           name: analysis-results-${{ github.run_id }}-${{ github.run_attempt }}
