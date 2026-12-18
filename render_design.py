@@ -3,13 +3,13 @@ import json
 from functools import lru_cache
 import os
 import re
-import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
+from image_server import ImageServer
 from design_styles import FONT_FILES, style, thumbnail_prompt
 
 W, H = 1080, 1920
@@ -123,47 +123,48 @@ def main():
         except (ValueError, KeyError, TypeError) as exc:
             print(f"::warning::Invalid image record: {type(exc).__name__}", flush=True)
     succeeded = failed = 0
-    for video_id, rows in groups.items():
-        rows.sort(key=lambda r: int(r["index"]))
-        cfg = style(rows[0].get("category_id"))
-        hook = rows[0].get("top_hook") or rows[0].get("subtitle", "THE STORY")
-        for item in rows:
-            output = None
-            try:
-                index = int(item["index"])
-                prompt = item["prompt"]
-                if index == 0:
-                    prompt = thumbnail_prompt(prompt, item["subtitle"], cfg["category"])
-                else:
-                    prompt = f"{prompt}, full bleed vertical photographic still, natural lighting, no lettering"
-                prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + prompt
-                output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
-                subprocess.run([os.environ["SD_CLI"], "--diffusion-model", str(models / "z-image-turbo-Q4_K_M.gguf"),
-                                "--llm", str(models / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"), "--vae", str(models / "ae.safetensors"),
-                                "-p", prompt, "-n", "nudity, sexual content, graphic injury, dangerous acts, illustration, cartoon, text, lettering",
-                                "--cfg-scale", "1.0", "--steps", "8", "-W", "288", "-H", "512", "-t", "4", "-s", "42", "-o", str(output)], check=True)
-                with Image.open(output) as im:
-                    image = im.convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
-                if index == 0:
-                    image = Image.alpha_composite(image.convert("RGBA"), text_layer(item["subtitle"], cfg, "thumbnail"))
-                    image.convert("RGB").save(output)
-                else:
-                    layer = text_layer(item["subtitle"], cfg)
-                    if cfg["pin_top"] or index == 1:
-                        layer = Image.alpha_composite(layer, text_layer(hook, cfg, "top"))
-                    final = output.with_name(output.stem + "_caption.png")
-                    Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB").save(final)
-                succeeded += 1
-                print(f"[Image] Saved {output.name}", flush=True)
-            except Exception as exc:
-                failed += 1
-                if output:
-                    for partial in (output, output.with_name(output.stem + "_caption.png")):
-                        try:
-                            partial.unlink(missing_ok=True)
-                        except OSError:
-                            pass
-                print(f"::warning::Image failed: {type(exc).__name__}", flush=True)
+    server = ImageServer(models)
+    try:
+        for video_id, rows in groups.items():
+            rows.sort(key=lambda r: int(r["index"]))
+            cfg = style(rows[0].get("category_id"))
+            hook = rows[0].get("top_hook") or rows[0].get("subtitle", "THE STORY")
+            for item in rows:
+                output = None
+                try:
+                    index = int(item["index"])
+                    prompt = item["prompt"]
+                    if index == 0:
+                        prompt = thumbnail_prompt(prompt, item["subtitle"], cfg["category"])
+                    else:
+                        prompt = f"{prompt}, full bleed vertical photographic still, natural lighting, no lettering"
+                    prompt = "Photorealistic staged fictional scene, safe non-graphic imagery, no real-person likeness, " + prompt
+                    output = folder / (f"{video_id}_000_thumbnail.png" if index == 0 else f"{video_id}_{index:03d}.png")
+                    server.generate(prompt, output)
+                    with Image.open(output) as im:
+                        image = im.convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+                    if index == 0:
+                        image = Image.alpha_composite(image.convert("RGBA"), text_layer(item["subtitle"], cfg, "thumbnail"))
+                        image.convert("RGB").save(output)
+                    else:
+                        layer = text_layer(item["subtitle"], cfg)
+                        if cfg["pin_top"] or index == 1:
+                            layer = Image.alpha_composite(layer, text_layer(hook, cfg, "top"))
+                        final = output.with_name(output.stem + "_caption.png")
+                        Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB").save(final)
+                    succeeded += 1
+                    print(f"[Image] Saved {output.name}", flush=True)
+                except Exception as exc:
+                    failed += 1
+                    if output:
+                        for partial in (output, output.with_name(output.stem + "_caption.png")):
+                            try:
+                                partial.unlink(missing_ok=True)
+                            except OSError:
+                                pass
+                    print(f"::warning::Image failed: {type(exc).__name__}", flush=True)
+    finally:
+        server.close()
     print(f"[Images] Saved: {succeeded} | Failed: {failed}", flush=True)
     if failed and not succeeded:
         sys.exit("All images failed")
