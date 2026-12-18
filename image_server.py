@@ -35,10 +35,7 @@ class ImageServer:
                 with urllib.request.urlopen(self.url + "/sdapi/v1/options", timeout=2):
                     print("[Image runtime] Shared server ready", flush=True)
                     return
-            except urllib.error.HTTPError as exc:
-            print(f"[Image runtime] HTTP {exc.code}: {exc.read(1000).decode(errors='replace')}", flush=True)
-            raise
-        except (OSError, urllib.error.URLError):
+            except (OSError, urllib.error.URLError):
                 time.sleep(2)
         self.log.seek(0)
         print(self.log.read()[-6000:].decode("utf-8", errors="replace"), flush=True)
@@ -79,6 +76,9 @@ class ImageServer:
             encoded = result["images"][0].split(",", 1)[-1]
             data = base64.b64decode(encoded, validate=True)
             Path(output).write_bytes(data)
+        except urllib.error.HTTPError as exc:
+            print(f"[Image runtime] HTTP {exc.code}: {exc.read(1000).decode(errors='replace')}", flush=True)
+            raise
         except (OSError, urllib.error.URLError):
             # A timed-out request may still be running. Restart before the next image.
             self.close()
